@@ -31,6 +31,13 @@ export interface WalkSequenceStep {
   repeatWarning?: 'edge' | 'vertex';
 }
 
+export interface PartitionHaloSpec {
+  id: string;
+  label: string;
+  nodeIds: string[];
+  color: SemanticColorGroup;
+}
+
 export interface GraphAnimationStep {
   title: string;
   caption: string;
@@ -54,6 +61,16 @@ export interface GraphAnimationStep {
   waveOriginNode?: string;
   /** Stream glowing energy pulses along these edge IDs */
   pulseEdges?: string[];
+  /** Midpoint -> both endpoints glowing token split (for double counting & loop +2) */
+  endpointSplitEdges?: string[];
+  /** Sequentially draw listed edges one after another with leading glow orb */
+  staggerDrawEdges?: string[];
+  /** Grounded translucent partition discs around vertex groups */
+  partitionHalos?: PartitionHaloSpec[];
+  /** Per-step floating teaching callouts above nodes */
+  nodeBadges?: Record<string, string>;
+  /** Per-step floating teaching callouts near edge midpoints */
+  edgeBadges?: Record<string, string>;
 }
 
 export interface GraphSpec {

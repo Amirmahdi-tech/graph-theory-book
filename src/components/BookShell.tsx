@@ -103,6 +103,11 @@ export function BookShell({
     }
   };
 
+  const handleTurnPrevRef = useRef<() => void>(() => {});
+  const handleTurnNextRef = useRef<() => void>(() => {});
+  handleTurnPrevRef.current = handleTurnPrev;
+  handleTurnNextRef.current = handleTurnNext;
+
   // Keyboard arrow navigation (RTL: ArrowLeft = Next page/spread, ArrowRight = Prev page/spread)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -110,14 +115,14 @@ export function BookShell({
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
       if (document.querySelector('.popup-overlay')) return;
       if (e.key === 'ArrowLeft') {
-        handleTurnNext();
+        handleTurnNextRef.current();
       } else if (e.key === 'ArrowRight') {
-        handleTurnPrev();
+        handleTurnPrevRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, []);
 
   const groups: { key: 'cover' | 'ch1' | 'ch2' | 'cram'; label: string }[] = [
     { key: 'cover', label: 'آغاز کتاب' },

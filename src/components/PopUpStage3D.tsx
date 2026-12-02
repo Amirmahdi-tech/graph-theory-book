@@ -46,6 +46,8 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<Graph3DEngine | null>(null);
+  const modalKindRef = useRef(modal.kind);
+  modalKindRef.current = modal.kind;
 
   const activeSpec: GraphSpec | null =
     modal.kind === 'graph'
@@ -112,6 +114,7 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
     const engine = new Graph3DEngine(canvas, theme);
     engineRef.current = engine;
     engine.onStepChange = (idx) => {
+      if (modalKindRef.current === 'proof') return;
       setStepDir('next');
       setStepIdx(idx);
     };

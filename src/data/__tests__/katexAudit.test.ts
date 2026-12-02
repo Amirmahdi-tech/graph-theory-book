@@ -14,6 +14,10 @@ import {
   CH2_EX4_GRAPH,
   CITY_RAIL_MST_GRAPH,
   COMPLEMENT_C5,
+  CONN_FIG1_G1,
+  CONN_FIG1_G2,
+  CONN_FIG1_G3,
+  CONN_FIG1_G4,
   CONNECTIVITY_G1_G4,
   DISTANCE_FIG_1_8,
   FIG_2_3_CUTS,
@@ -24,6 +28,13 @@ import {
   GRAPH_W4,
   ISO_G,
   ISO_H,
+  LEC01_FIG2_DEGREE,
+  LEC04_FIG2_Q1_Q2_Q3,
+  LEC06_FIG2_CITY_METRO,
+  LEC07_FIG3_DEL_CON,
+  LEC07_FIG5_HW,
+  LEC09_FIG5_HW,
+  LEC09_FIG6_HW,
   LECTURE01_MULTIGRAPH,
   MATRIX_GRAPH_H,
   PETERSEN_GRAPH,
@@ -128,6 +139,17 @@ function collectStringsWithLabels(): { loc: string; text: string }[] {
     CITY_RAIL_MST_GRAPH,
     CH2_EX4_GRAPH,
     CONNECTIVITY_G1_G4,
+    LEC01_FIG2_DEGREE,
+    LEC04_FIG2_Q1_Q2_Q3,
+    LEC06_FIG2_CITY_METRO,
+    LEC07_FIG3_DEL_CON,
+    LEC07_FIG5_HW,
+    LEC09_FIG5_HW,
+    LEC09_FIG6_HW,
+    CONN_FIG1_G1,
+    CONN_FIG1_G2,
+    CONN_FIG1_G3,
+    CONN_FIG1_G4,
   ];
   standaloneGraphs.forEach((g) => collectGraphStrings(`GRAPH.${g.id}`, g, items));
 
@@ -196,6 +218,28 @@ describe('KaTeX Consistency & Validity Audit', () => {
       p.steps.forEach((st) => {
         expect(st.sceneStepIndex).toBeGreaterThanOrEqual(0);
         expect(st.sceneStepIndex).toBeLessThan(stepCount);
+      });
+    }
+  });
+
+  it('ensures every 3D node/edge badge and partition halo label is clean plain text without $ delimiters', () => {
+    const graphs = Object.values(PROOFS).map((p) => p.graphSpec);
+    for (const g of graphs) {
+      g.steps?.forEach((st, idx) => {
+        Object.entries(st.nodeBadges ?? {}).forEach(([nid, txt]) => {
+          expect(txt.trim().length, `${g.id}.steps[${idx}].nodeBadges[${nid}]`).toBeGreaterThan(0);
+          expect(txt, `${g.id}.steps[${idx}].nodeBadges[${nid}]`).not.toContain('$');
+        });
+        Object.entries(st.edgeBadges ?? {}).forEach(([eid, txt]) => {
+          expect(txt.trim().length, `${g.id}.steps[${idx}].edgeBadges[${eid}]`).toBeGreaterThan(0);
+          expect(txt, `${g.id}.steps[${idx}].edgeBadges[${eid}]`).not.toContain('$');
+        });
+        st.partitionHalos?.forEach((halo, hi) => {
+          if (halo.label !== undefined) {
+            expect(halo.label.trim().length, `${g.id}.steps[${idx}].partitionHalos[${hi}]`).toBeGreaterThan(0);
+            expect(halo.label, `${g.id}.steps[${idx}].partitionHalos[${hi}]`).not.toContain('$');
+          }
+        });
       });
     }
   });

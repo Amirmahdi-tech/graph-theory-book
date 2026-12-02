@@ -523,6 +523,7 @@
 .popup-dialog {
   width: 100%;
   max-width: 1040px;
+  height: min(86dvh, 710px);
   max-height: 94dvh;
   background: var(--paper-hi);
   border: 1px solid var(--line-2);
@@ -566,10 +567,10 @@
 
 .popup-canvas-wrap {
   position: relative;
-  height: 52dvh;
-  min-height: 290px;
+  flex: 1;
+  min-height: 250px;
   background:
-    radial-gradient(110% 90% at 50% 10%, var(--paper-hi) 0%, var(--paper) 60%, var(--paper-lo) 100%);
+    radial-gradient(ellipse 85% 65% at 50% 58%, var(--paper-hi) 0%, var(--paper) 64%, var(--paper-lo) 100%);
   overflow: hidden;
 }
 
@@ -581,11 +582,13 @@
 }
 
 .popup-step-banner {
-  padding: 0.8rem 1rem;
+  padding: 0.75rem 1rem;
   border-top: 1px solid var(--line);
   background: var(--paper-hi);
   overflow-y: auto;
-  max-height: 24dvh;
+  min-height: 94px;
+  max-height: 145px;
+  flex-shrink: 0;
 }
 
 .popup-controls {
@@ -720,15 +723,20 @@
 
 .proof-theater-steps {
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding: 1rem;
   border-left: 1px solid var(--line);
+}
+
+.proof-inline-stage {
+  min-height: 185px;
 }
 
 .proof-theater-stage {
   display: flex;
   flex-direction: column;
   min-height: 300px;
-  background: radial-gradient(110% 90% at 50% 10%, var(--paper-hi) 0%, var(--paper) 60%, var(--paper-lo) 100%);
+  background: radial-gradient(ellipse 85% 65% at 50% 58%, var(--paper-hi) 0%, var(--paper) 64%, var(--paper-lo) 100%);
   position: relative;
 }
 
@@ -1005,13 +1013,14 @@
   }
 
   .popup-dialog {
+    height: 92dvh;
     max-height: 96dvh;
     border-radius: 14px;
   }
 
   .popup-canvas-wrap {
-    height: 44dvh;
-    min-height: 240px;
+    flex: 1;
+    min-height: 210px;
   }
 }
 

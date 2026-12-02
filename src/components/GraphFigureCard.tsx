@@ -2,6 +2,7 @@ import { Box, Eye } from 'lucide-react';
 import { createContext, useContext } from 'react';
 import type { GraphEdge, GraphSpec, SemanticColorGroup } from '../types/graph';
 import type { ProofSpec } from '../types/proof';
+import { formatMathLabel } from '../math/formatLabel';
 import { RichMathText } from './RichMathText';
 
 export interface PopUp3DContextValue {
@@ -108,7 +109,7 @@ export function GraphFigureCard({
               textAnchor="middle"
               dominantBaseline="middle"
             >
-              {e.label}
+              {formatMathLabel(e.label)}
             </text>
           )}
         </g>
@@ -244,7 +245,7 @@ export function GraphFigureCard({
                   textAnchor="middle"
                   style={{ fontFamily: "'Yekan Bakh', sans-serif" }}
                 >
-                  {n.label}
+                  {formatMathLabel(n.label)}
                 </text>
               </g>
             );

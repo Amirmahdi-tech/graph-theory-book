@@ -6,6 +6,7 @@ import {
   ChevronRight,
   FileText,
   HelpCircle,
+  Layers,
   Lightbulb,
   Puzzle,
   RotateCcw,
@@ -24,6 +25,8 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
   const { openProofTheater3D } = usePopUp3D();
   const [tab, setTab] = useState<'understand' | 'practice' | 'exam'>('understand');
   const [activeStep, setActiveStep] = useState(0);
+  const [stepDir, setStepDir] = useState<'next' | 'prev'>('next');
+  const [showAllSteps, setShowAllSteps] = useState(false);
   const [openWhyIds, setOpenWhyIds] = useState<Record<string, boolean>>({});
 
   // Ordering puzzle state
@@ -41,6 +44,11 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
     if (indices.length <= 2) return [...indices].reverse();
     return [...indices.slice(1), indices[0]].reverse();
   }, [proof]);
+
+  const goInlineStep = (nextIdx: number) => {
+    setStepDir(nextIdx >= activeStep ? 'next' : 'prev');
+    setActiveStep(nextIdx);
+  };
 
   const toggleWhy = (id: string) => {
     setOpenWhyIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -61,6 +69,72 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
     proof.steps.length > 1
       ? Math.round(((activeStep + 1) / proof.steps.length) * 100)
       : 100;
+
+  const renderStepCard = (step: ProofSpec['steps'][number], idx: number, animated: boolean) => {
+    const isActive = activeStep === idx;
+    const whyOpen = !!openWhyIds[step.id];
+    const slideCls = animated
+      ? stepDir === 'next'
+        ? 'proof-step-slide-next'
+        : 'proof-step-slide-prev'
+      : '';
+    return (
+      <div
+        key={animated ? `${proof.id}-${idx}` : step.id}
+        className={`proof-step-item ${isActive ? 'active' : ''} ${slideCls}`}
+        onClick={() => goInlineStep(idx)}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+            <span className="badge badge-lapis">
+              گام {idx + 1} از {proof.steps.length}
+            </span>
+            <strong>
+              <RichMathText text={step.title} />
+            </strong>
+          </div>
+          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ minHeight: '38px', padding: '0.2rem 0.65rem', fontSize: '0.8rem' }}
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleWhy(step.id);
+              }}
+            >
+              <HelpCircle size={14} />
+              {whyOpen ? 'بستن دلیل' : 'چرا این خط درسته؟'}
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ minHeight: '38px', padding: '0.2rem 0.65rem', fontSize: '0.8rem' }}
+              onClick={(e) => {
+                e.stopPropagation();
+                goInlineStep(idx);
+                openProofTheater3D(proof, idx);
+              }}
+            >
+              <Box size={14} />
+              ۳بعدی گام {idx + 1}
+            </button>
+          </div>
+        </div>
+
+        <p style={{ margin: '0.45rem 0 0.25rem', color: 'var(--ink-2)' }}>
+          <RichMathText text={step.text} />
+        </p>
+        {step.mathTex && <MathTex tex={step.mathTex} block />}
+
+        {whyOpen && (
+          <div className="why-drawer why-drawer-anim">
+            <strong>گره‌گشای شهودی:</strong> <RichMathText text={step.whyExplanation} />
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <section id={proof.id} className="proof-card" aria-label={`برهان: ${proof.title}`}>
@@ -125,14 +199,14 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
 
       {tab === 'understand' && (
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.55rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="btn-secondary"
                 style={{ minHeight: '38px', padding: '0.2rem 0.65rem', fontSize: '0.82rem' }}
                 disabled={activeStep <= 0}
-                onClick={() => setActiveStep((s) => Math.max(0, s - 1))}
+                onClick={() => goInlineStep(Math.max(0, activeStep - 1))}
               >
                 <ChevronRight size={15} />
                 گام قبل
@@ -142,88 +216,62 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
                 className="btn-secondary"
                 style={{ minHeight: '38px', padding: '0.2rem 0.65rem', fontSize: '0.82rem' }}
                 disabled={activeStep >= proof.steps.length - 1}
-                onClick={() => setActiveStep((s) => Math.min(proof.steps.length - 1, s + 1))}
+                onClick={() => goInlineStep(Math.min(proof.steps.length - 1, activeStep + 1))}
               >
                 گام بعد
                 <ChevronLeft size={15} />
               </button>
-              <span style={{ fontSize: '0.82rem', color: 'var(--ink-3)' }}>
-                گام {activeStep + 1} از {proof.steps.length}
-              </span>
+              <div style={{ display: 'inline-flex', gap: '0.25rem' }}>
+                {proof.steps.map((s, i) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`icon-btn ${i === activeStep ? 'active' : ''}`}
+                    style={{ minWidth: '34px', minHeight: '34px', padding: '0 0.45rem', fontSize: '0.78rem' }}
+                    aria-label={`گام ${i + 1}`}
+                    onClick={() => {
+                      setShowAllSteps(false);
+                      goInlineStep(i);
+                    }}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <button
-              type="button"
-              className="btn-popup-3d"
-              onClick={() => openProofTheater3D(proof, activeStep)}
-            >
-              <Box size={16} />
-              تئاتر سه‌بعدی همگام با برهان
-            </button>
+            <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className={`btn-secondary ${showAllSteps ? 'active' : ''}`}
+                style={{ minHeight: '38px', padding: '0.2rem 0.65rem', fontSize: '0.8rem' }}
+                onClick={() => setShowAllSteps((v) => !v)}
+              >
+                <Layers size={14} />
+                {showAllSteps ? 'نمای تک‌گام' : 'همه‌ی گام‌ها یکجا'}
+              </button>
+              <button
+                type="button"
+                className="btn-popup-3d"
+                onClick={() => openProofTheater3D(proof, activeStep)}
+              >
+                <Box size={16} />
+                تئاتر سه‌بعدی همگام با برهان
+              </button>
+            </div>
           </div>
 
-          <div className="proof-timeline-bar" aria-hidden="true" style={{ marginBottom: '0.8rem' }}>
+          <div className="proof-timeline-bar" aria-hidden="true" style={{ marginBottom: '0.75rem' }}>
             <div className="proof-timeline-fill" style={{ width: `${stepPct}%` }} />
           </div>
 
-          {proof.steps.map((step, idx) => {
-            const isActive = activeStep === idx;
-            const whyOpen = !!openWhyIds[step.id];
-            return (
-              <div
-                key={step.id}
-                className={`proof-step-item ${isActive ? 'active' : ''}`}
-                onClick={() => setActiveStep(idx)}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                    <span className="badge badge-lapis">گام {idx + 1}</span>
-                    <strong>
-                      <RichMathText text={step.title} />
-                    </strong>
-                  </div>
-                  <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      style={{ minHeight: '38px', padding: '0.2rem 0.65rem', fontSize: '0.8rem' }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleWhy(step.id);
-                      }}
-                    >
-                      <HelpCircle size={14} />
-                      {whyOpen ? 'بستن دلیل' : 'چرا این خط درسته؟'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      style={{ minHeight: '38px', padding: '0.2rem 0.65rem', fontSize: '0.8rem' }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveStep(idx);
-                        openProofTheater3D(proof, idx);
-                      }}
-                    >
-                      <Box size={14} />
-                      ۳بعدی گام {idx + 1}
-                    </button>
-                  </div>
-                </div>
-
-                <p style={{ margin: '0.45rem 0 0.25rem', color: 'var(--ink-2)' }}>
-                  <RichMathText text={step.text} />
-                </p>
-                {step.mathTex && <MathTex tex={step.mathTex} block />}
-
-                {whyOpen && (
-                  <div className="why-drawer why-drawer-anim">
-                    <strong>گره‌گشای شهودی:</strong> <RichMathText text={step.whyExplanation} />
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {showAllSteps ? (
+            <div>{proof.steps.map((step, idx) => renderStepCard(step, idx, false))}</div>
+          ) : (
+            <div className="proof-inline-stage">
+              {proof.steps[activeStep] && renderStepCard(proof.steps[activeStep], activeStep, true)}
+            </div>
+          )}
         </div>
       )}
 
