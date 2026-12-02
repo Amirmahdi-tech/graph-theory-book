@@ -1,0 +1,309 @@
+import {
+  BookOpen,
+  Box,
+  CheckCircle2,
+  FileText,
+  HelpCircle,
+  Lightbulb,
+  Puzzle,
+  RotateCcw,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import type { ProofSpec } from '../types/proof';
+import { usePopUp3D } from './GraphFigureCard';
+import { MathTex } from './MathTex';
+
+interface ProofTheaterProps {
+  proof: ProofSpec;
+}
+
+export function ProofTheater({ proof }: ProofTheaterProps) {
+  const { openProofTheater3D } = usePopUp3D();
+  const [tab, setTab] = useState<'understand' | 'practice' | 'exam'>('understand');
+  const [activeStep, setActiveStep] = useState(0);
+  const [openWhyIds, setOpenWhyIds] = useState<Record<string, boolean>>({});
+
+  // Ordering puzzle state
+  const [orderedIndices, setOrderedIndices] = useState<number[]>([]);
+  const [orderWrongIdx, setOrderWrongIdx] = useState<number | null>(null);
+
+  // Key-step recall quiz state
+  const [pivotAnswers, setPivotAnswers] = useState<Record<string, number>>({});
+
+  const shuffledOrder = useMemo(() => {
+    if (proof.orderPuzzleIndices && proof.orderPuzzleIndices.length === proof.steps.length) {
+      return proof.orderPuzzleIndices;
+    }
+    const indices = proof.steps.map((_, i) => i);
+    // Deterministic cyclic shift + reverse odd indices so it's always non-trivial
+    if (indices.length <= 2) return [...indices].reverse();
+    return [...indices.slice(1), indices[0]].reverse();
+  }, [proof]);
+
+  const toggleWhy = (id: string) => {
+    setOpenWhyIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const handleOrderPick = (stepIdx: number) => {
+    const expectedNext = orderedIndices.length;
+    if (stepIdx === expectedNext) {
+      setOrderedIndices((prev) => [...prev, stepIdx]);
+      setOrderWrongIdx(null);
+    } else {
+      setOrderWrongIdx(stepIdx);
+    }
+  };
+
+  const pivotSteps = proof.steps.filter((s) => s.keyPivotQuestion);
+
+  return (
+    <section className="proof-card" aria-label={`برهان: ${proof.title}`}>
+      <div className="proof-header">
+        <div>
+          <h3 className="sec-h3" style={{ margin: 0, color: 'var(--lapis)' }}>
+            {proof.title}
+          </h3>
+          <p style={{ margin: '0.3rem 0 0', fontSize: '0.94rem' }}>
+            {proof.statementText}
+          </p>
+          {proof.statementTex && <MathTex tex={proof.statementTex} block />}
+        </div>
+        <div className="proof-badges">
+          <span className="badge badge-lapis">{proof.sourceRef}</span>
+          <span className="badge badge-gold">{proof.techniqueTag}</span>
+        </div>
+      </div>
+
+      <div className="golden-idea">
+        <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+          <Lightbulb size={16} color="var(--gold)" />
+          ایده‌ی طلایی شروع در امتحان:
+        </strong>{' '}
+        {proof.goldenIdea}
+      </div>
+
+      <div className="tab-strip" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'understand'}
+          className={`tab-btn ${tab === 'understand' ? 'active' : ''}`}
+          onClick={() => setTab('understand')}
+        >
+          <BookOpen size={15} style={{ verticalAlign: 'middle', marginLeft: 5 }} />
+          درک گام‌به‌گام + سه‌بعدی
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'practice'}
+          className={`tab-btn ${tab === 'practice' ? 'active' : ''}`}
+          onClick={() => setTab('practice')}
+        >
+          <Puzzle size={15} style={{ verticalAlign: 'middle', marginLeft: 5 }} />
+          خودم اثباتش کنم!
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'exam'}
+          className={`tab-btn ${tab === 'exam' ? 'active' : ''}`}
+          onClick={() => setTab('exam')}
+        >
+          <FileText size={15} style={{ verticalAlign: 'middle', marginLeft: 5 }} />
+          الگوی برگه‌ی امتحان
+        </button>
+      </div>
+
+      {tab === 'understand' && (
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
+            <span style={{ fontSize: '0.84rem', color: 'var(--ink-3)' }}>
+              هر گام را بخوانید؛ روی «چرا این خط درسته؟» بزنید یا تئاتر ۳بعدی را باز کنید:
+            </span>
+            <button
+              type="button"
+              className="btn-popup-3d"
+              onClick={() => openProofTheater3D(proof, activeStep)}
+            >
+              <Box size={16} />
+              تئاتر سه‌بعدی همگام با برهان
+            </button>
+          </div>
+
+          {proof.steps.map((step, idx) => {
+            const isActive = activeStep === idx;
+            const whyOpen = !!openWhyIds[step.id];
+            return (
+              <div
+                key={step.id}
+                className={`proof-step-item ${isActive ? 'active' : ''}`}
+                onClick={() => setActiveStep(idx)}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <span className="badge badge-lapis">گام {idx + 1}</span>
+                    <strong>{step.title}</strong>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{ minHeight: '38px', padding: '0.2rem 0.65rem', fontSize: '0.8rem' }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleWhy(step.id);
+                      }}
+                    >
+                      <HelpCircle size={14} />
+                      {whyOpen ? 'بستن دلیل' : 'چرا این خط درسته؟'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{ minHeight: '38px', padding: '0.2rem 0.65rem', fontSize: '0.8rem' }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveStep(idx);
+                        openProofTheater3D(proof, idx);
+                      }}
+                    >
+                      <Box size={14} />
+                      ۳بعدی گام {idx + 1}
+                    </button>
+                  </div>
+                </div>
+
+                <p style={{ margin: '0.45rem 0 0.25rem', color: 'var(--ink-2)' }}>{step.text}</p>
+                {step.mathTex && <MathTex tex={step.mathTex} block />}
+
+                {whyOpen && (
+                  <div className="why-drawer">
+                    <strong>گره‌گشای شهودی:</strong> {step.whyExplanation}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {tab === 'practice' && (
+        <div>
+          <div className="callout callout-note" style={{ marginTop: 0 }}>
+            <div className="callout-title">بخش ۱ · پازل ترتیب گام‌های برهان</div>
+            <p style={{ margin: '0 0 0.6rem', fontSize: '0.88rem' }}>
+              گام‌های برهم‌ریخته‌ی زیر را به ترتیب منطقی اثبات انتخاب کنید تا برهان ساخته شود:
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+              {shuffledOrder.map((stepIdx) => {
+                const s = proof.steps[stepIdx];
+                const pickedPos = orderedIndices.indexOf(stepIdx);
+                const isPicked = pickedPos !== -1;
+                const isWrong = orderWrongIdx === stepIdx;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    disabled={isPicked}
+                    className={`option-btn ${isPicked ? 'correct' : isWrong ? 'wrong' : ''}`}
+                    onClick={() => handleOrderPick(stepIdx)}
+                  >
+                    <span>
+                      {isPicked ? `✓ گام ${pickedPos + 1}: ` : ''}
+                      <strong>{s.title}</strong> — {s.text.slice(0, 90)}
+                      {s.text.length > 90 ? '...' : ''}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.6rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+              {orderedIndices.length === proof.steps.length ? (
+                <span className="badge badge-teal">
+                  <CheckCircle2 size={14} />
+                  عالی! کل ساختار برهان را دقیق و به ترتیب چیدید.
+                </span>
+              ) : (
+                <span style={{ fontSize: '0.83rem', color: 'var(--ink-3)' }}>
+                  پیشرفت چیدمان: {orderedIndices.length} از {proof.steps.length} گام
+                </span>
+              )}
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ minHeight: '38px' }}
+                onClick={() => {
+                  setOrderedIndices([]);
+                  setOrderWrongIdx(null);
+                }}
+              >
+                <RotateCcw size={14} />
+                چیدمان مجدد
+              </button>
+            </div>
+          </div>
+
+          {pivotSteps.length > 0 && (
+            <div style={{ marginTop: '1rem' }}>
+              <h4 className="sec-h3">بخش ۲ · نقطه‌ی کلیدی هر گام را حدس بزن</h4>
+              {pivotSteps.map((s) => {
+                const q = s.keyPivotQuestion!;
+                const chosen = pivotAnswers[s.id];
+                const answered = chosen !== undefined;
+                return (
+                  <div key={s.id} className="proof-step-item">
+                    <p style={{ margin: '0 0 0.55rem', fontWeight: 600 }}>{q.prompt}</p>
+                    {q.options.map((opt, oi) => {
+                      const cls = !answered
+                        ? ''
+                        : oi === q.correctIndex
+                        ? 'correct'
+                        : oi === chosen
+                        ? 'wrong'
+                        : '';
+                      return (
+                        <button
+                          key={oi}
+                          type="button"
+                          className={`option-btn ${cls}`}
+                          onClick={() => setPivotAnswers((p) => ({ ...p, [s.id]: oi }))}
+                        >
+                          <span>{opt}</span>
+                        </button>
+                      );
+                    })}
+                    {answered && (
+                      <div className="why-drawer" style={{ marginTop: '0.45rem' }}>
+                        {q.explanation}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === 'exam' && (
+        <div className="solution-box" style={{ borderRightColor: 'var(--lapis)' }}>
+          <div className="callout-title" style={{ color: 'var(--lapis)' }}>
+            <FileText size={16} />
+            متن رسمیِ استاندارد برای نوشتن روی برگه‌ی امتحان
+          </div>
+          <ol style={{ margin: '0.5rem 0', paddingRight: '1.3rem' }}>
+            {proof.examSheetLines.map((line, i) => (
+              <li key={i} style={{ marginBottom: '0.45rem' }}>
+                <div>{line.text}</div>
+                {line.tex && <MathTex tex={line.tex} block />}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </section>
+  );
+}

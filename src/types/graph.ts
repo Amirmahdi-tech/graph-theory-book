@@ -1,0 +1,57 @@
+export type SemanticColorGroup = 'default' | 'lapis' | 'gold' | 'teal' | 'clay' | 'muted';
+
+export interface GraphNode {
+  id: string;
+  label: string;
+  x2d: number;
+  y2d: number;
+  x3d: number;
+  y3d: number;
+  z3d: number;
+  group?: SemanticColorGroup;
+}
+
+export interface GraphEdge {
+  id: string;
+  u: string;
+  v: string;
+  label?: string;
+  weight?: number;
+  /** Non-zero curve separates multiple/parallel edges visually in 2D and 3D */
+  curve?: number;
+  isLoop?: boolean;
+  /** Angle in radians for self-loop orientation */
+  loopAngle?: number;
+  style?: SemanticColorGroup | 'dashed';
+}
+
+export interface WalkSequenceStep {
+  nodeId: string;
+  edgeId?: string;
+  repeatWarning?: 'edge' | 'vertex';
+}
+
+export interface GraphAnimationStep {
+  title: string;
+  caption: string;
+  activeNodes?: string[];
+  activeEdges?: string[];
+  hiddenNodes?: string[];
+  hiddenEdges?: string[];
+  nodeColors?: Record<string, SemanticColorGroup>;
+  edgeColors?: Record<string, SemanticColorGroup | 'dashed'>;
+  walkSequence?: WalkSequenceStep[];
+  morphPositions?: Record<string, [number, number, number]>;
+  contractEdge?: { edgeId: string; keepNode: string; mergeNode: string };
+  splitComponents?: Record<string, [number, number, number]>;
+}
+
+export interface GraphSpec {
+  id: string;
+  title: string;
+  subtitle?: string;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  steps?: GraphAnimationStep[];
+  defaultStep?: number;
+}
