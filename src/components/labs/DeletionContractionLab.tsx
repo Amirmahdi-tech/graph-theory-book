@@ -8,6 +8,7 @@ import {
 import type { GraphEdge, GraphNode, GraphSpec } from '../../types/graph';
 import { usePopUp3D } from '../GraphFigureCard';
 import { MathTex } from '../MathTex';
+import { RichMathText } from '../RichMathText';
 
 interface Preset {
   id: string;
@@ -37,7 +38,7 @@ const PRESETS: Preset[] = [
   },
   {
     id: 'k4',
-    label: 'گراف کامل K₄ (τ = ۱۶)',
+    label: 'گراف کامل $K_4$ ($\\tau = 16$)',
     defaultEdgeId: 'e12',
     nodes: [
       { id: '1', label: '1', x2d: 115, y2d: 55, x3d: -1.1, y3d: 1.0, z3d: 0.8 },
@@ -137,24 +138,25 @@ export function DeletionContractionLab() {
 
   const animatedSpec: GraphSpec = {
     id: `del-con-${preset.id}-${split.e.id}`,
-    title: `انیمیشن سه‌بعدی حذف و انقباض یال ${split.e.label ?? split.e.id}`,
+    title: `انیمیشن سه‌بعدی حذف و انقباض یال $${split.e.label ?? split.e.id}$`,
     nodes: preset.nodes,
     edges: preset.edges,
     steps: [
       {
-        title: '۱. گراف اولیه G و انتخاب یال پیوندی e',
-        caption: `یال ${split.e.label ?? split.e.id} انتخاب شده است. τ(G) = ${split.tauG}`,
+        title: '۱. گراف اولیه $G$ و انتخاب یال پیوندی $e$',
+        caption: `یال $${split.e.label ?? split.e.id}$ انتخاب شده است. $\\tau(G) = ${split.tauG}$`,
         activeEdges: [split.e.id],
         edgeColors: { [split.e.id]: 'gold' },
       },
       {
-        title: '۲. شاخه‌ی حذف: G − e (درخت‌های بدون یال e)',
-        caption: `با حذف یال e بدون حذف رئوس، ${split.tauDel} درخت فراگیر داریم.`,
+        title: '۲. شاخه‌ی حذف: $G - e$ (درخت‌های بدون یال $e$)',
+        caption: `با حذف یال $e$ بدون حذف رئوس، $${split.tauDel}$ درخت فراگیر داریم.`,
         hiddenEdges: [split.e.id],
+        cutFlashEdges: [split.e.id],
       },
       {
-        title: '۳. شاخه‌ی انقباض: G · e (ادغام دو سرِ یال e)',
-        caption: `دو سرِ یال e روی هم منطبق می‌شوند (با حفظ یال‌های چندگانه!) و ${split.tauCon} درخت فراگیر به دست می‌آید.`,
+        title: '۳. شاخه‌ی انقباض: $G \\cdot e$ (ادغام دو سرِ یال $e$)',
+        caption: `دو سرِ یال $e$ روی هم منطبق می‌شوند (با حفظ یال‌های چندگانه!) و $${split.tauCon}$ درخت فراگیر به دست می‌آید.`,
         hiddenEdges: [split.e.id],
         contractEdge: { edgeId: split.e.id, keepNode: split.e.u, mergeNode: split.e.v },
         activeNodes: [split.e.u],
@@ -181,14 +183,14 @@ export function DeletionContractionLab() {
                 setChosenEdgeId(p.defaultEdgeId);
               }}
             >
-              {p.label}
+              <RichMathText text={p.label} />
             </button>
           ))}
         </div>
       </div>
 
       <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '0.75rem' }}>
-        <span style={{ fontSize: '0.86rem' }}>انتخاب یالِ <span dir="ltr">e</span>:</span>
+        <span style={{ fontSize: '0.86rem' }}>انتخاب یالِ <MathTex tex="e" />:</span>
         {preset.edges.map((e) => (
           <button
             key={e.id}
@@ -205,19 +207,19 @@ export function DeletionContractionLab() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '0.7rem' }}>
         <div className="figure-svg-wrap" style={{ cursor: 'default' }}>
           <div style={{ fontSize: '0.82rem', fontWeight: 700, textAlign: 'center' }}>
-            G &nbsp; (τ = {split.tauG})
+            <MathTex tex={`G \\quad (\\tau = ${split.tauG})`} />
           </div>
           <MiniSvg nodes={preset.nodes} edges={preset.edges} highlightId={split.e.id} />
         </div>
         <div className="figure-svg-wrap" style={{ cursor: 'default' }}>
           <div style={{ fontSize: '0.82rem', fontWeight: 700, textAlign: 'center', color: 'var(--lapis)' }}>
-            G − e &nbsp; (τ = {split.tauDel})
+            <MathTex tex={`G - e \\quad (\\tau = ${split.tauDel})`} />
           </div>
           <MiniSvg nodes={split.gMinus.nodes} edges={split.gMinus.edges} />
         </div>
         <div className="figure-svg-wrap" style={{ cursor: 'default' }}>
           <div style={{ fontSize: '0.82rem', fontWeight: 700, textAlign: 'center', color: 'var(--teal)' }}>
-            G · e &nbsp; (τ = {split.tauCon})
+            <MathTex tex={`G \\cdot e \\quad (\\tau = ${split.tauCon})`} />
           </div>
           <MiniSvg nodes={split.contractNodes} edges={split.contractEdges} />
         </div>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { ExerciseSpec } from '../types/book';
 import { GraphFigureCard, usePopUp3D } from './GraphFigureCard';
 import { MathTex } from './MathTex';
+import { RichMathText } from './RichMathText';
 
 interface ExerciseCardProps {
   exercise: ExerciseSpec;
@@ -20,7 +21,9 @@ export function ExerciseCard({ exercise, solved, onToggleSolved }: ExerciseCardP
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.45rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
           <span className="badge badge-lapis">{exercise.source}</span>
-          <strong>{exercise.title}</strong>
+          <strong>
+            <RichMathText text={exercise.title} />
+          </strong>
         </div>
         <button
           type="button"
@@ -33,7 +36,9 @@ export function ExerciseCard({ exercise, solved, onToggleSolved }: ExerciseCardP
         </button>
       </div>
 
-      <p style={{ margin: '0.35rem 0 0.6rem' }}>{exercise.prompt}</p>
+      <p style={{ margin: '0.35rem 0 0.6rem' }}>
+        <RichMathText text={exercise.prompt} />
+      </p>
       {exercise.promptTex && <MathTex tex={exercise.promptTex} block />}
 
       {exercise.graphSpec && (
@@ -84,19 +89,21 @@ export function ExerciseCard({ exercise, solved, onToggleSolved }: ExerciseCardP
 
       {hintLevel >= 1 && (
         <div className="hint-box">
-          <strong>راهنمایی ۱:</strong> {exercise.hint1}
+          <strong>راهنمایی ۱:</strong> <RichMathText text={exercise.hint1} />
         </div>
       )}
       {hintLevel >= 2 && (
         <div className="hint-box">
-          <strong>راهنمایی ۲ (نکته‌ی کلیدی):</strong> {exercise.hint2}
+          <strong>راهنمایی ۲ (نکته‌ی کلیدی):</strong> <RichMathText text={exercise.hint2} />
         </div>
       )}
 
       {showSolution && (
         <div className="solution-box">
           <strong>پاسخ تشریحی:</strong>
-          <p style={{ margin: '0.35rem 0 0' }}>{exercise.solutionText}</p>
+          <p style={{ margin: '0.35rem 0 0', whiteSpace: 'pre-line' }}>
+            <RichMathText text={exercise.solutionText} />
+          </p>
           {exercise.solutionTex && <MathTex tex={exercise.solutionTex} block />}
         </div>
       )}

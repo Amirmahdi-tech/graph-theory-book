@@ -9,6 +9,7 @@ import {
 } from '../math/graphAlgorithms';
 import type { GraphSpec } from '../types/graph';
 import { usePopUp3D } from './GraphFigureCard';
+import { MathTex } from './MathTex';
 
 /* ============================================================
    1. Isomorphism Vertex Matcher Puzzle (Page 3)
@@ -78,12 +79,12 @@ export function IsomorphismMatcherPuzzle({
         </button>
       </div>
       <p style={{ margin: '0 0 0.65rem', fontSize: '0.88rem', color: 'var(--ink-2)' }}>
-        ابتدا یک رأس از گراف سمت راست (<strong dir="ltr">G</strong>) را لمس کنید، سپس رأس متناظرش در گراف سمت چپ (<strong dir="ltr">H</strong>) را بزنید:
+        ابتدا یک رأس از گراف سمت راست (<MathTex tex="G" />) را لمس کنید، سپس رأس متناظرش در گراف سمت چپ (<MathTex tex="H" />) را بزنید:
       </p>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
         <div className="figure-svg-wrap" style={{ cursor: 'default' }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: 700, textAlign: 'center' }}>گراف G</div>
+          <div style={{ fontSize: '0.8rem', fontWeight: 700, textAlign: 'center' }}>گراف <MathTex tex="G" /></div>
           <svg viewBox="0 0 360 220" className="figure-svg">
             {graphG.edges.map((e) => {
               const u = graphG.nodes.find((n) => n.id === e.u)!;
@@ -111,7 +112,7 @@ export function IsomorphismMatcherPuzzle({
         </div>
 
         <div className="figure-svg-wrap" style={{ cursor: 'default' }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: 700, textAlign: 'center' }}>گراف H</div>
+          <div style={{ fontSize: '0.8rem', fontWeight: 700, textAlign: 'center' }}>گراف <MathTex tex="H" /></div>
           <svg viewBox="0 0 360 220" className="figure-svg">
             {graphH.edges.map((e) => {
               const u = graphH.nodes.find((n) => n.id === e.u)!;
@@ -157,7 +158,7 @@ export function IsomorphismMatcherPuzzle({
         <button
           type="button"
           className="btn-popup-3d"
-          onClick={() => openCompare3D(graphG, graphH, 'گراف G', 'گراف H (یک‌ریخت)', 'مقایسه‌ی یک‌ریختی سه‌بعدی')}
+          onClick={() => openCompare3D(graphG, graphH, 'گراف $G$', 'گراف $H$ (یک‌ریخت)', 'مقایسه‌ی یک‌ریختی سه‌بعدی')}
         >
           <Box size={16} />
           مشاهده در ۳بعدی
@@ -235,7 +236,7 @@ export function BipartiteColoringPuzzle({
       </div>
 
       <p style={{ margin: '0 0 0.6rem', fontSize: '0.88rem', color: 'var(--ink-2)' }}>
-        روی هر رأس کلیک کنید تا رنگش بین <strong>لاجوردی (بخش X)</strong> و <strong>طلایی (بخش Y)</strong> بچرخد. آیا می‌توان بدون برخورد هم‌رنگ تمام رئوس را رنگ کرد؟
+        روی هر رأس کلیک کنید تا رنگش بین <strong>لاجوردی (بخش <MathTex tex="X" />)</strong> و <strong>طلایی (بخش <MathTex tex="Y" />)</strong> بچرخد. آیا می‌توان بدون برخورد هم‌رنگ تمام رئوس را رنگ کرد؟
       </p>
 
       <div className="figure-svg-wrap" style={{ cursor: 'default' }}>
@@ -542,7 +543,7 @@ export function SpanningTreeBuilderPuzzle({ spec }: { spec: GraphSpec }) {
             عالی! این زیرگراف فراگیر همبند و بدون دور است (درخت فراگیر).
           </span>
         ) : check.reason === 'cycle' ? (
-          <span className="badge badge-clay">تعداد یال‌ها بیشتر از n−1 شد و دور ساخته شد!</span>
+          <span className="badge badge-clay">تعداد یال‌ها بیشتر از <MathTex tex="n-1" /> شد و دور ساخته شد!</span>
         ) : (
           <span style={{ fontSize: '0.84rem', color: 'var(--ink-3)' }}>
             همه‌ی {spec.nodes.length} رأس را با دقیقاً {spec.nodes.length - 1} یال به هم وصل کنید.

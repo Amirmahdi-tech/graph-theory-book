@@ -2,6 +2,8 @@ import {
   BookOpen,
   Box,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   FileText,
   HelpCircle,
   Lightbulb,
@@ -12,6 +14,7 @@ import { useMemo, useState } from 'react';
 import type { ProofSpec } from '../types/proof';
 import { usePopUp3D } from './GraphFigureCard';
 import { MathTex } from './MathTex';
+import { RichMathText, truncateMathSafe } from './RichMathText';
 
 interface ProofTheaterProps {
   proof: ProofSpec;
@@ -35,7 +38,6 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
       return proof.orderPuzzleIndices;
     }
     const indices = proof.steps.map((_, i) => i);
-    // Deterministic cyclic shift + reverse odd indices so it's always non-trivial
     if (indices.length <= 2) return [...indices].reverse();
     return [...indices.slice(1), indices[0]].reverse();
   }, [proof]);
@@ -55,22 +57,28 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
   };
 
   const pivotSteps = proof.steps.filter((s) => s.keyPivotQuestion);
+  const stepPct =
+    proof.steps.length > 1
+      ? Math.round(((activeStep + 1) / proof.steps.length) * 100)
+      : 100;
 
   return (
-    <section className="proof-card" aria-label={`برهان: ${proof.title}`}>
+    <section id={proof.id} className="proof-card" aria-label={`برهان: ${proof.title}`}>
       <div className="proof-header">
         <div>
           <h3 className="sec-h3" style={{ margin: 0, color: 'var(--lapis)' }}>
-            {proof.title}
+            <RichMathText text={proof.title} />
           </h3>
           <p style={{ margin: '0.3rem 0 0', fontSize: '0.94rem' }}>
-            {proof.statementText}
+            <RichMathText text={proof.statementText} />
           </p>
           {proof.statementTex && <MathTex tex={proof.statementTex} block />}
         </div>
         <div className="proof-badges">
           <span className="badge badge-lapis">{proof.sourceRef}</span>
-          <span className="badge badge-gold">{proof.techniqueTag}</span>
+          <span className="badge badge-gold">
+            <RichMathText text={proof.techniqueTag} />
+          </span>
         </div>
       </div>
 
@@ -79,7 +87,7 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
           <Lightbulb size={16} color="var(--gold)" />
           ایده‌ی طلایی شروع در امتحان:
         </strong>{' '}
-        {proof.goldenIdea}
+        <RichMathText text={proof.goldenIdea} />
       </div>
 
       <div className="tab-strip" role="tablist">
@@ -117,10 +125,33 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
 
       {tab === 'understand' && (
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
-            <span style={{ fontSize: '0.84rem', color: 'var(--ink-3)' }}>
-              هر گام را بخوانید؛ روی «چرا این خط درسته؟» بزنید یا تئاتر ۳بعدی را باز کنید:
-            </span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ minHeight: '38px', padding: '0.2rem 0.65rem', fontSize: '0.82rem' }}
+                disabled={activeStep <= 0}
+                onClick={() => setActiveStep((s) => Math.max(0, s - 1))}
+              >
+                <ChevronRight size={15} />
+                گام قبل
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ minHeight: '38px', padding: '0.2rem 0.65rem', fontSize: '0.82rem' }}
+                disabled={activeStep >= proof.steps.length - 1}
+                onClick={() => setActiveStep((s) => Math.min(proof.steps.length - 1, s + 1))}
+              >
+                گام بعد
+                <ChevronLeft size={15} />
+              </button>
+              <span style={{ fontSize: '0.82rem', color: 'var(--ink-3)' }}>
+                گام {activeStep + 1} از {proof.steps.length}
+              </span>
+            </div>
+
             <button
               type="button"
               className="btn-popup-3d"
@@ -129,6 +160,10 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
               <Box size={16} />
               تئاتر سه‌بعدی همگام با برهان
             </button>
+          </div>
+
+          <div className="proof-timeline-bar" aria-hidden="true" style={{ marginBottom: '0.8rem' }}>
+            <div className="proof-timeline-fill" style={{ width: `${stepPct}%` }} />
           </div>
 
           {proof.steps.map((step, idx) => {
@@ -141,11 +176,13 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
                 onClick={() => setActiveStep(idx)}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                     <span className="badge badge-lapis">گام {idx + 1}</span>
-                    <strong>{step.title}</strong>
+                    <strong>
+                      <RichMathText text={step.title} />
+                    </strong>
                   </div>
-                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                  <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                     <button
                       type="button"
                       className="btn-secondary"
@@ -174,12 +211,14 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
                   </div>
                 </div>
 
-                <p style={{ margin: '0.45rem 0 0.25rem', color: 'var(--ink-2)' }}>{step.text}</p>
+                <p style={{ margin: '0.45rem 0 0.25rem', color: 'var(--ink-2)' }}>
+                  <RichMathText text={step.text} />
+                </p>
                 {step.mathTex && <MathTex tex={step.mathTex} block />}
 
                 {whyOpen && (
-                  <div className="why-drawer">
-                    <strong>گره‌گشای شهودی:</strong> {step.whyExplanation}
+                  <div className="why-drawer why-drawer-anim">
+                    <strong>گره‌گشای شهودی:</strong> <RichMathText text={step.whyExplanation} />
                   </div>
                 )}
               </div>
@@ -212,8 +251,10 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
                   >
                     <span>
                       {isPicked ? `✓ گام ${pickedPos + 1}: ` : ''}
-                      <strong>{s.title}</strong> — {s.text.slice(0, 90)}
-                      {s.text.length > 90 ? '...' : ''}
+                      <strong>
+                        <RichMathText text={s.title} />
+                      </strong>{' '}
+                      — <RichMathText text={truncateMathSafe(s.text, 95)} />
                     </span>
                   </button>
                 );
@@ -255,7 +296,9 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
                 const answered = chosen !== undefined;
                 return (
                   <div key={s.id} className="proof-step-item">
-                    <p style={{ margin: '0 0 0.55rem', fontWeight: 600 }}>{q.prompt}</p>
+                    <p style={{ margin: '0 0 0.55rem', fontWeight: 600 }}>
+                      <RichMathText text={q.prompt} />
+                    </p>
                     {q.options.map((opt, oi) => {
                       const cls = !answered
                         ? ''
@@ -271,13 +314,15 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
                           className={`option-btn ${cls}`}
                           onClick={() => setPivotAnswers((p) => ({ ...p, [s.id]: oi }))}
                         >
-                          <span>{opt}</span>
+                          <span>
+                            <RichMathText text={opt} />
+                          </span>
                         </button>
                       );
                     })}
                     {answered && (
-                      <div className="why-drawer" style={{ marginTop: '0.45rem' }}>
-                        {q.explanation}
+                      <div className="why-drawer why-drawer-anim" style={{ marginTop: '0.45rem' }}>
+                        <RichMathText text={q.explanation} />
                       </div>
                     )}
                   </div>
@@ -297,7 +342,9 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
           <ol style={{ margin: '0.5rem 0', paddingRight: '1.3rem' }}>
             {proof.examSheetLines.map((line, i) => (
               <li key={i} style={{ marginBottom: '0.45rem' }}>
-                <div>{line.text}</div>
+                <div>
+                  <RichMathText text={line.text} />
+                </div>
                 {line.tex && <MathTex tex={line.tex} block />}
               </li>
             ))}

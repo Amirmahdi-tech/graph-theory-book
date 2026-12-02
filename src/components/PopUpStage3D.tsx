@@ -14,6 +14,7 @@ import type { GraphSpec } from '../types/graph';
 import type { ProofSpec } from '../types/proof';
 import { PopUp3DContext } from './GraphFigureCard';
 import { MathTex } from './MathTex';
+import { RichMathText } from './RichMathText';
 
 type ModalState =
   | { kind: 'closed' }
@@ -36,6 +37,7 @@ interface PopUp3DProviderProps {
 export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
   const [modal, setModal] = useState<ModalState>({ kind: 'closed' });
   const [stepIdx, setStepIdx] = useState(0);
+  const [stepDir, setStepDir] = useState<'next' | 'prev'>('next');
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [lift, setLift] = useState(1);
@@ -56,8 +58,15 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
         : modal.right
       : null;
 
+  const goStep = (nextIdx: number) => {
+    setStepDir(nextIdx >= stepIdx ? 'next' : 'prev');
+    setShowWhy(false);
+    setStepIdx(nextIdx);
+  };
+
   const openGraph3D = (spec: GraphSpec, initialStep = 0) => {
     setStepIdx(initialStep);
+    setStepDir('next');
     setPlaying((spec.steps?.length ?? 0) > 1);
     setLift(1);
     setShowWhy(false);
@@ -73,6 +82,7 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
   ) => {
     setCompareSide('left');
     setStepIdx(0);
+    setStepDir('next');
     setPlaying(true);
     setLift(1);
     setShowWhy(false);
@@ -81,6 +91,7 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
 
   const openProofTheater3D = (proof: ProofSpec, initialStep = 0) => {
     setStepIdx(initialStep);
+    setStepDir('next');
     setPlaying(false);
     setLift(1);
     setShowWhy(false);
@@ -101,6 +112,7 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
     const engine = new Graph3DEngine(canvas, theme);
     engineRef.current = engine;
     engine.onStepChange = (idx) => {
+      setStepDir('next');
       setStepIdx(idx);
     };
 
@@ -135,8 +147,8 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
         ? modal.initialStep
         : 0;
     engineRef.current.loadGraph(activeSpec, theme);
-    engineRef.current.setStep(startStep);
-    engineRef.current.setPlaying(playing);
+    engineRef.current.setStep(startStep, false);
+    engineRef.current.setPlaying(modal.kind !== 'proof' && playing);
     engineRef.current.setSpeed(speed);
     engineRef.current.setFlattenFactor(lift);
   }, [activeSpec?.id]);
@@ -146,15 +158,36 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
     if (!engineRef.current) return;
     if (modal.kind === 'proof') {
       const sceneIdx = modal.proof.steps[stepIdx]?.sceneStepIndex ?? 0;
-      engineRef.current.setStep(sceneIdx);
+      engineRef.current.setStep(sceneIdx, false);
     } else {
-      engineRef.current.setStep(stepIdx);
+      engineRef.current.setStep(stepIdx, false);
     }
   }, [stepIdx, modal.kind]);
 
+  // Drive Proof Theater Auto-Play smoothly from React so stepIdx & sceneStepIndex never desync
   useEffect(() => {
-    engineRef.current?.setPlaying(playing);
-  }, [playing]);
+    if (modal.kind !== 'proof' || !playing) return;
+    const total = modal.proof.steps.length;
+    if (total <= 1) return;
+
+    const timer = window.setInterval(() => {
+      setStepDir('next');
+      setShowWhy(false);
+      setStepIdx((prev) => {
+        if (prev + 1 >= total) {
+          setPlaying(false);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, Math.round(4000 / speed));
+
+    return () => window.clearInterval(timer);
+  }, [modal.kind, playing, speed, modal.kind === 'proof' ? modal.proof.id : '']);
+
+  useEffect(() => {
+    engineRef.current?.setPlaying(modal.kind !== 'proof' && playing);
+  }, [playing, modal.kind]);
 
   useEffect(() => {
     engineRef.current?.setSpeed(speed);
@@ -180,14 +213,18 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
           <div className="popup-dialog">
             <div className="popup-header">
               <div style={{ minWidth: 0 }}>
-                <div className="figure-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <div className="figure-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                   <Sparkles size={16} color="var(--gold)" />
                   <span>
-                    {modal.kind === 'proof'
-                      ? `تئاتر سه‌بعدی برهان: ${modal.proof.title}`
-                      : modal.kind === 'compare'
-                      ? modal.title
-                      : modal.spec.title}
+                    {modal.kind === 'proof' ? (
+                      <>
+                        تئاتر سه‌بعدی برهان: <RichMathText text={modal.proof.title} />
+                      </>
+                    ) : modal.kind === 'compare' ? (
+                      <RichMathText text={modal.title} />
+                    ) : (
+                      <RichMathText text={modal.spec.title} />
+                    )}
                   </span>
                 </div>
                 {modal.kind === 'compare' && (
@@ -197,20 +234,20 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
                       className={`tab-btn ${compareSide === 'left' ? 'active' : ''}`}
                       onClick={() => {
                         setCompareSide('left');
-                        setStepIdx(0);
+                        goStep(0);
                       }}
                     >
-                      {modal.leftLabel}
+                      <RichMathText text={modal.leftLabel} />
                     </button>
                     <button
                       type="button"
                       className={`tab-btn ${compareSide === 'right' ? 'active' : ''}`}
                       onClick={() => {
                         setCompareSide('right');
-                        setStepIdx(0);
+                        goStep(0);
                       }}
                     >
-                      {modal.rightLabel}
+                      <RichMathText text={modal.rightLabel} />
                     </button>
                   </div>
                 )}
@@ -231,15 +268,50 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
               <div className="proof-theater-body">
                 <div className="proof-theater-steps">
                   <div className="golden-idea">
-                    <strong>💡 ایده‌ی طلایی:</strong> {modal.proof.goldenIdea}
+                    <strong>💡 ایده‌ی طلایی:</strong>{' '}
+                    <RichMathText text={modal.proof.goldenIdea} />
+                  </div>
+
+                  {/* Interactive step timeline */}
+                  <div className="proof-timeline-wrap">
+                    <div className="proof-timeline-bar" aria-hidden="true">
+                      <div
+                        className="proof-timeline-fill"
+                        style={{
+                          width: `${Math.round(((stepIdx + 1) / Math.max(1, modal.proof.steps.length)) * 100)}%`,
+                        }}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.45rem' }}>
+                      {modal.proof.steps.map((s, i) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          className={`icon-btn ${i === stepIdx ? 'active' : ''}`}
+                          style={{ minWidth: '40px', minHeight: '40px', fontSize: '0.82rem' }}
+                          aria-label={`رفتن به گام ${i + 1}`}
+                          onClick={() => {
+                            setPlaying(false);
+                            goStep(i);
+                          }}
+                        >
+                          {i + 1}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   {(() => {
                     const pStep = modal.proof.steps[stepIdx];
                     if (!pStep) return null;
                     return (
-                      <div className="proof-step-item active">
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                      <div
+                        key={`${modal.proof.id}-${stepIdx}`}
+                        className={`proof-step-item active ${
+                          stepDir === 'next' ? 'proof-step-slide-next' : 'proof-step-slide-prev'
+                        }`}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem', flexWrap: 'wrap', gap: '0.4rem' }}>
                           <span className="badge badge-lapis">
                             گام {stepIdx + 1} از {modal.proof.steps.length}
                           </span>
@@ -253,34 +325,22 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
                             چرا این خط درسته؟
                           </button>
                         </div>
-                        <h4 className="sec-h3" style={{ marginTop: '0.2rem' }}>{pStep.title}</h4>
-                        <p style={{ margin: '0.4rem 0', fontSize: '0.94rem' }}>{pStep.text}</p>
+                        <h4 className="sec-h3" style={{ marginTop: '0.2rem' }}>
+                          <RichMathText text={pStep.title} />
+                        </h4>
+                        <p style={{ margin: '0.4rem 0', fontSize: '0.94rem' }}>
+                          <RichMathText text={pStep.text} />
+                        </p>
                         {pStep.mathTex && <MathTex tex={pStep.mathTex} block />}
                         {showWhy && (
-                          <div className="why-drawer">
-                            <strong>توضیح شهودی:</strong> {pStep.whyExplanation}
+                          <div className="why-drawer why-drawer-anim">
+                            <strong>توضیح شهودی:</strong>{' '}
+                            <RichMathText text={pStep.whyExplanation} />
                           </div>
                         )}
                       </div>
                     );
                   })()}
-
-                  <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', marginTop: '0.6rem' }}>
-                    {modal.proof.steps.map((s, i) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        className={`icon-btn ${i === stepIdx ? 'active' : ''}`}
-                        style={{ minWidth: '40px', minHeight: '40px', fontSize: '0.82rem' }}
-                        onClick={() => {
-                          setShowWhy(false);
-                          setStepIdx(i);
-                        }}
-                      >
-                        {i + 1}
-                      </button>
-                    ))}
-                  </div>
                 </div>
 
                 <div className="proof-theater-stage">
@@ -293,15 +353,22 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
                   <canvas ref={canvasRef} />
                 </div>
                 {activeSpec?.steps && activeSpec.steps.length > 0 && (
-                  <div className="popup-step-banner">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
+                  <div
+                    key={`${activeSpec.id}-${stepIdx}`}
+                    className={`popup-step-banner ${
+                      stepDir === 'next' ? 'proof-step-slide-next' : 'proof-step-slide-prev'
+                    }`}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem', flexWrap: 'wrap' }}>
                       <span className="badge badge-gold">
                         مرحله {stepIdx + 1} از {activeSpec.steps.length}
                       </span>
-                      <strong>{activeSpec.steps[stepIdx]?.title}</strong>
+                      <strong>
+                        <RichMathText text={activeSpec.steps[stepIdx]?.title ?? ''} />
+                      </strong>
                     </div>
                     <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--ink-2)' }}>
-                      {activeSpec.steps[stepIdx]?.caption}
+                      <RichMathText text={activeSpec.steps[stepIdx]?.caption ?? ''} />
                     </p>
                   </div>
                 )}
@@ -314,11 +381,24 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
                   <>
                     <button
                       type="button"
+                      className="btn-popup-3d"
+                      onClick={() => {
+                        if (!playing && stepIdx >= modal.proof.steps.length - 1) {
+                          goStep(0);
+                        }
+                        setPlaying((p) => !p);
+                      }}
+                    >
+                      {playing ? <Pause size={16} /> : <Play size={16} />}
+                      {playing ? 'توقف' : 'پخش خودکار'}
+                    </button>
+                    <button
+                      type="button"
                       className="btn-secondary"
                       disabled={stepIdx === 0}
                       onClick={() => {
-                        setShowWhy(false);
-                        setStepIdx((s) => Math.max(0, s - 1));
+                        setPlaying(false);
+                        goStep(Math.max(0, stepIdx - 1));
                       }}
                     >
                       <ChevronRight size={16} />
@@ -326,15 +406,22 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
                     </button>
                     <button
                       type="button"
-                      className="btn-popup-3d"
+                      className="btn-secondary"
                       disabled={stepIdx >= modal.proof.steps.length - 1}
                       onClick={() => {
-                        setShowWhy(false);
-                        setStepIdx((s) => Math.min(modal.proof.steps.length - 1, s + 1));
+                        setPlaying(false);
+                        goStep(Math.min(modal.proof.steps.length - 1, stepIdx + 1));
                       }}
                     >
                       گام بعد
                       <ChevronLeft size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => setSpeed((sp) => (sp === 1 ? 1.5 : sp === 1.5 ? 0.6 : 1))}
+                    >
+                      سرعت {speed}×
                     </button>
                   </>
                 ) : (
@@ -355,7 +442,7 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
                           aria-label="گام قبل"
                           onClick={() => {
                             setPlaying(false);
-                            setStepIdx((s) => Math.max(0, s - 1));
+                            goStep(Math.max(0, stepIdx - 1));
                           }}
                         >
                           <ChevronRight size={16} />
@@ -367,7 +454,7 @@ export function PopUp3DProvider({ theme, children }: PopUp3DProviderProps) {
                           onClick={() => {
                             setPlaying(false);
                             const max = (activeSpec.steps?.length ?? 1) - 1;
-                            setStepIdx((s) => Math.min(max, s + 1));
+                            goStep(Math.min(max, stepIdx + 1));
                           }}
                         >
                           <ChevronLeft size={16} />

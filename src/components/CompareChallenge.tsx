@@ -2,6 +2,7 @@ import { Box, CheckCircle2, Sparkles, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import type { CompareChallengeSpec } from '../types/book';
 import { usePopUp3D } from './GraphFigureCard';
+import { RichMathText } from './RichMathText';
 
 interface CompareChallengeProps {
   challenge: CompareChallengeSpec;
@@ -20,10 +21,14 @@ export function CompareChallenge({ challenge }: CompareChallengeProps) {
           <Sparkles size={13} />
           اگه گفتی فرقش چیه؟
         </span>
-        <strong style={{ fontSize: '0.96rem' }}>{challenge.title}</strong>
+        <strong style={{ fontSize: '0.96rem' }}>
+          <RichMathText text={challenge.title} />
+        </strong>
       </div>
 
-      <p style={{ margin: '0.35rem 0 0.75rem', fontWeight: 600 }}>{challenge.question}</p>
+      <p style={{ margin: '0.35rem 0 0.75rem', fontWeight: 600 }}>
+        <RichMathText text={challenge.question} />
+      </p>
 
       <div>
         {challenge.options.map((opt, idx) => {
@@ -41,7 +46,9 @@ export function CompareChallenge({ challenge }: CompareChallengeProps) {
               className={`option-btn ${cls}`}
               onClick={() => setSelected(idx)}
             >
-              <span>{opt}</span>
+              <span>
+                <RichMathText text={opt} />
+              </span>
               {answered && idx === challenge.correctIndex && <CheckCircle2 size={17} />}
               {answered && idx === selected && idx !== challenge.correctIndex && <XCircle size={17} />}
             </button>
@@ -54,7 +61,9 @@ export function CompareChallenge({ challenge }: CompareChallengeProps) {
           <div style={{ fontWeight: 700, marginBottom: '0.3rem' }}>
             {isCorrect ? 'دقیقاً درسته! 🎯' : 'نزدیک بود! نکته‌ی کلیدی اینه:'}
           </div>
-          <p style={{ margin: '0 0 0.65rem' }}>{challenge.explanation}</p>
+          <p style={{ margin: '0 0 0.65rem' }}>
+            <RichMathText text={challenge.explanation} />
+          </p>
           <button
             type="button"
             className="btn-popup-3d"

@@ -44,6 +44,16 @@ export interface GraphAnimationStep {
   morphPositions?: Record<string, [number, number, number]>;
   contractEdge?: { edgeId: string; keepNode: string; mergeNode: string };
   splitComponents?: Record<string, [number, number, number]>;
+  /** Smoothly swoop camera & OrbitControls target for this proof step */
+  cameraPos?: [number, number, number];
+  cameraTarget?: [number, number, number];
+  /** Trigger a Manim-style cut/highlight flash ring on specific nodes or edges */
+  cutFlashNodes?: string[];
+  cutFlashEdges?: string[];
+  /** Emit expanding BFS wave rings centered at this node */
+  waveOriginNode?: string;
+  /** Stream glowing energy pulses along these edge IDs */
+  pulseEdges?: string[];
 }
 
 export interface GraphSpec {

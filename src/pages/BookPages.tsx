@@ -15,6 +15,8 @@ import { ExerciseCard } from '../components/ExerciseCard';
 import { GraphFigureCard, usePopUp3D } from '../components/GraphFigureCard';
 import { MathTex } from '../components/MathTex';
 import { ProofTheater } from '../components/ProofTheater';
+import { RichMathText } from '../components/RichMathText';
+import { TheoremDependencyMap } from '../components/TheoremDependencyMap';
 import {
   BipartiteColoringPuzzle,
   CutHunterPuzzle,
@@ -59,6 +61,7 @@ import { buildAdjacencyMatrix, buildIncidenceMatrix } from '../math/graphAlgorit
 export interface BookPageProps {
   pageId: number;
   onNavigate: (pageId: number) => void;
+  onJumpToProof: (pageId: number, proofId: string) => void;
   visitedPages: number[];
   solvedExercises: string[];
   onToggleSolved: (id: string) => void;
@@ -76,7 +79,7 @@ function InteractiveMatrixExplorer() {
   const M = buildIncidenceMatrix(MATRIX_GRAPH_H.nodes, MATRIX_GRAPH_H.edges);
 
   const activeHighlight = (() => {
-    if (!hlCell) return { nodes: [] as string[], edges: [] as string[], msg: 'روی هر درایه از A(H) یا M(H) بزنید تا در سه‌بعدی برجسته شود!' };
+    if (!hlCell) return { nodes: [] as string[], edges: [] as string[], msg: 'روی هر درایه از $A(H)$ یا $M(H)$ بزنید تا در سه‌بعدی برجسته شود!' };
     if (hlCell.type === 'A') {
       const u = MATRIX_GRAPH_H.nodes[hlCell.r].id;
       const v = MATRIX_GRAPH_H.nodes[hlCell.c].id;
@@ -88,8 +91,8 @@ function InteractiveMatrixExplorer() {
         edges,
         msg:
           u === v
-            ? `درایه‌ی قطری A(${u},${u}) = ${A[hlCell.r][hlCell.c]} (طوقه ۲ بار شمرده می‌شود!)`
-            : `بین ${u} و ${v} دقیقاً ${A[hlCell.r][hlCell.c]} یال وجود دارد.`,
+            ? `درایه‌ی قطری $A(${u},${u}) = ${A[hlCell.r][hlCell.c]}$ (طوقه ۲ بار شمرده می‌شود!)`
+            : `بین $${u}$ و $${v}$ دقیقاً $${A[hlCell.r][hlCell.c]}$ یال وجود دارد.`,
       };
     }
     const v = MATRIX_GRAPH_H.nodes[hlCell.r].id;
@@ -99,10 +102,10 @@ function InteractiveMatrixExplorer() {
       edges: M[hlCell.r][hlCell.c] > 0 ? [e.id] : [],
       msg:
         M[hlCell.r][hlCell.c] === 2
-          ? `یال ${e.label} یک طوقه روی ${v} است، پس در ماتریس وقوع ۲ دارد!`
+          ? `یال $${e.label}$ یک طوقه روی $${v}$ است، پس در ماتریس وقوع $2$ دارد!`
           : M[hlCell.r][hlCell.c] === 1
-          ? `یال ${e.label} بر رأس ${v} واقع است (درایه = ۱).`
-          : `یال ${e.label} بر رأس ${v} واقع نیست (درایه = ۰).`,
+          ? `یال $${e.label}$ بر رأس $${v}$ واقع است (درایه $= 1$).`
+          : `یال $${e.label}$ بر رأس $${v}$ واقع نیست (درایه $= 0$).`,
     };
   })();
 
@@ -121,7 +124,7 @@ function InteractiveMatrixExplorer() {
   return (
     <div className="lab-card">
       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
-        <strong>جدول زنده‌ی ماتریس مجاورت <span dir="ltr">A(H)</span> و ماتریس وقوع <span dir="ltr">M(H)</span> (شکل ۲ جزوه‌ی ۳)</strong>
+        <strong>جدول زنده‌ی ماتریس مجاورت <MathTex tex="A(H)" /> و ماتریس وقوع <MathTex tex="M(H)" /> (شکل ۲ جزوه‌ی ۳)</strong>
         <button type="button" className="btn-popup-3d" onClick={() => openGraph3D(highlightedSpec)}>
           <Box size={16} />
           مشاهده‌ی هایلایت در ۳بعدی
@@ -129,12 +132,12 @@ function InteractiveMatrixExplorer() {
       </div>
 
       <p style={{ margin: '0 0 0.6rem', fontSize: '0.88rem', color: 'var(--teal)', fontWeight: 600 }}>
-        {activeHighlight.msg}
+        <RichMathText text={activeHighlight.msg} />
       </p>
 
       <div className="matrix-grid-wrap">
         <div style={{ overflowX: 'auto' }}>
-          <div style={{ textAlign: 'center', fontWeight: 700, fontSize: '0.86rem' }}>ماتریس مجاورت A(H) (4×4)</div>
+          <div style={{ textAlign: 'center', fontWeight: 700, fontSize: '0.86rem' }}>ماتریس مجاورت <MathTex tex="A(H) \;(4 \times 4)" /></div>
           <table className="math-matrix-table">
             <thead>
               <tr>
@@ -162,7 +165,7 @@ function InteractiveMatrixExplorer() {
         </div>
 
         <div style={{ overflowX: 'auto' }}>
-          <div style={{ textAlign: 'center', fontWeight: 700, fontSize: '0.86rem' }}>ماتریس وقوع M(H) (4×8)</div>
+          <div style={{ textAlign: 'center', fontWeight: 700, fontSize: '0.86rem' }}>ماتریس وقوع <MathTex tex="M(H) \;(4 \times 8)" /></div>
           <table className="math-matrix-table">
             <thead>
               <tr>
@@ -196,16 +199,18 @@ function InteractiveMatrixExplorer() {
 /* ---------- Page 14: Exam Cram Studio ---------- */
 function ExamCramStudio({
   onNavigate,
+  onJumpToProof,
   masteredFlashcards,
   onToggleMastered,
   onResetProgress,
 }: {
   onNavigate: (id: number) => void;
+  onJumpToProof: (pageId: number, proofId: string) => void;
   masteredFlashcards: string[];
   onToggleMastered: (id: string) => void;
   onResetProgress: () => void;
 }) {
-  const [tab, setTab] = useState<'cheat' | 'flash' | 'traps' | 'quiz'>('cheat');
+  const [tab, setTab] = useState<'cheat' | 'map' | 'flash' | 'traps' | 'quiz'>('cheat');
   const [cheatFilter, setCheatFilter] = useState<'all' | 'ch1' | 'ch2'>('all');
   const [flippedIds, setFlippedIds] = useState<Record<string, boolean>>({});
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
@@ -226,6 +231,9 @@ function ExamCramStudio({
         <button type="button" className={`tab-btn ${tab === 'cheat' ? 'active' : ''}`} onClick={() => setTab('cheat')}>
           تقلب‌نامه‌ی فرمول‌ها
         </button>
+        <button type="button" className={`tab-btn ${tab === 'map' ? 'active' : ''}`} onClick={() => setTab('map')}>
+          نقشه‌ی قضیه‌ها (۱۵ برهان)
+        </button>
         <button type="button" className={`tab-btn ${tab === 'flash' ? 'active' : ''}`} onClick={() => setTab('flash')}>
           فلش‌کارت‌ها ({masteredFlashcards.length}/{FLASHCARDS.length})
         </button>
@@ -236,6 +244,8 @@ function ExamCramStudio({
           آزمونک ۲۰ نمره‌ای
         </button>
       </div>
+
+      {tab === 'map' && <TheoremDependencyMap onJumpToProof={onJumpToProof} />}
 
       {tab === 'cheat' && (
         <div>
@@ -255,11 +265,15 @@ function ExamCramStudio({
             {filteredRows.map((row, idx) => (
               <div key={idx} className="cheat-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', marginBottom: '0.4rem' }}>
-                  <strong style={{ fontSize: '0.94rem' }}>{row.concept}</strong>
+                  <strong style={{ fontSize: '0.94rem' }}>
+                    <RichMathText text={row.concept} />
+                  </strong>
                   <span className="badge badge-lapis">{row.chapter === 'ch1' ? 'فصل ۱' : 'فصل ۲'}</span>
                 </div>
                 <MathTex tex={row.formulaTex} block />
-                <p style={{ margin: '0.4rem 0 0', fontSize: '0.86rem', color: 'var(--ink-2)' }}>{row.keyNote}</p>
+                <p style={{ margin: '0.4rem 0 0', fontSize: '0.86rem', color: 'var(--ink-2)' }}>
+                  <RichMathText text={row.keyNote} />
+                </p>
               </div>
             ))}
           </div>
@@ -295,14 +309,20 @@ function ExamCramStudio({
                       صفحه {fc.pageId}
                     </button>
                   </div>
-                  <h4 className="sec-h3" style={{ marginTop: 0 }}>{fc.frontTitle}</h4>
-                  <p style={{ margin: '0.35rem 0', fontSize: '0.9rem' }}>{fc.frontPrompt}</p>
+                  <h4 className="sec-h3" style={{ marginTop: 0 }}>
+                    <RichMathText text={fc.frontTitle} />
+                  </h4>
+                  <p style={{ margin: '0.35rem 0', fontSize: '0.9rem' }}>
+                    <RichMathText text={fc.frontPrompt} />
+                  </p>
                   {flipped && (
                     <div className="solution-box">
-                      <p style={{ margin: 0 }}>{fc.backSummary}</p>
+                      <p style={{ margin: 0 }}>
+                        <RichMathText text={fc.backSummary} />
+                      </p>
                       {fc.backTex && <MathTex tex={fc.backTex} block />}
                       <div style={{ marginTop: '0.4rem', fontSize: '0.84rem', color: 'var(--gold)' }}>
-                        <strong>قلاب حافظه:</strong> {fc.goldenHook}
+                        <strong>قلاب حافظه:</strong> <RichMathText text={fc.goldenHook} />
                       </div>
                     </div>
                   )}
@@ -335,12 +355,14 @@ function ExamCramStudio({
         <div>
           {EXAM_TRAPS.map((t, i) => (
             <div key={i} className="callout callout-warn">
-              <div className="callout-title">{t.title}</div>
+              <div className="callout-title">
+                <RichMathText text={t.title} />
+              </div>
               <p style={{ margin: '0.25rem 0' }}>
-                <strong>دام رایج:</strong> {t.trap}
+                <strong>دام رایج:</strong> <RichMathText text={t.trap} />
               </p>
               <p style={{ margin: '0.25rem 0 0', color: 'var(--teal)' }}>
-                <strong>راه‌حل درست:</strong> {t.fix}
+                <strong>راه‌حل درست:</strong> <RichMathText text={t.fix} />
               </p>
             </div>
           ))}
@@ -378,7 +400,9 @@ function ExamCramStudio({
                     مرور در صفحه {q.remediationPageId}
                   </button>
                 </div>
-                <p style={{ fontWeight: 600, margin: '0.3rem 0 0.6rem' }}>{q.question}</p>
+                <p style={{ fontWeight: 600, margin: '0.3rem 0 0.6rem' }}>
+                  <RichMathText text={q.question} />
+                </p>
                 {q.options.map((opt, oi) => {
                   const cls = !quizSubmitted
                     ? chosen === oi
@@ -399,13 +423,15 @@ function ExamCramStudio({
                         if (!quizSubmitted) setQuizAnswers((p) => ({ ...p, [q.id]: oi }));
                       }}
                     >
-                      <span>{opt}</span>
+                      <span>
+                        <RichMathText text={opt} />
+                      </span>
                     </button>
                   );
                 })}
                 {quizSubmitted && (
                   <div className="why-drawer" style={{ marginTop: '0.45rem' }}>
-                    {q.explanation}
+                    <RichMathText text={q.explanation} />
                   </div>
                 )}
               </div>
@@ -451,7 +477,7 @@ function ExamCramStudio({
    Main 15-Page Renderer (Pages 0..14)
    ========================================================== */
 export function BookPageContent(props: BookPageProps) {
-  const { pageId, onNavigate, visitedPages, solvedExercises, onToggleSolved } = props;
+  const { pageId, onNavigate, onJumpToProof, visitedPages, solvedExercises, onToggleSolved } = props;
   const meta = BOOK_PAGES[pageId] ?? BOOK_PAGES[0];
 
   const renderBody = () => {
@@ -483,7 +509,7 @@ export function BookPageContent(props: BookPageProps) {
               <button type="button" className="exercise-card" style={{ textAlign: 'right', margin: 0 }} onClick={() => onNavigate(8)}>
                 <div className="badge badge-teal" style={{ marginBottom: '0.4rem' }}>فصل دوم · صفحات ۸ تا ۱۳</div>
                 <div className="figure-title">درخت‌ها و همبندی</div>
-                <p style={{ margin: '0.3rem 0 0', fontSize: '0.86rem' }}>درخت و جنگل، یال و رأس برشی، حذف و انقباض، کد پرفر و کیلی، T(n,k)، کیرشهف و ویتنی</p>
+                <p style={{ margin: '0.3rem 0 0', fontSize: '0.86rem' }}>درخت و جنگل، یال و رأس برشی، حذف و انقباض، کد پرفر و کیلی، <MathTex tex="T(n,k)" />، کیرشهف و ویتنی</p>
               </button>
 
               <button type="button" className="exercise-card" style={{ textAlign: 'right', margin: 0 }} onClick={() => onNavigate(14)}>
@@ -491,6 +517,10 @@ export function BookPageContent(props: BookPageProps) {
                 <div className="figure-title">تقلب‌نامه، فلش‌کارت و آزمونک ۲۰</div>
                 <p style={{ margin: '0.3rem 0 0', fontSize: '0.86rem' }}>مرور سریع همه‌ی فرمول‌ها، تله‌های امتحانی و آزمون شبیه‌ساز ({visitedPages.length}/۱۵ صفحه دیده شده)</p>
               </button>
+            </div>
+
+            <div style={{ marginTop: '1.25rem' }}>
+              <TheoremDependencyMap onJumpToProof={onJumpToProof} />
             </div>
           </div>
         );
@@ -765,6 +795,7 @@ export function BookPageContent(props: BookPageProps) {
         return (
           <ExamCramStudio
             onNavigate={onNavigate}
+            onJumpToProof={onJumpToProof}
             masteredFlashcards={props.masteredFlashcards}
             onToggleMastered={props.onToggleMastered}
             onResetProgress={props.onResetProgress}
@@ -780,7 +811,9 @@ export function BookPageContent(props: BookPageProps) {
           {pageId === 0 ? <Compass size={14} /> : pageId === 14 ? <Flame size={14} /> : <BookOpen size={14} />}
           <span>{meta.sectionCode}</span>
         </div>
-        <h1 className="page-title">{meta.fullTitle}</h1>
+        <h1 className="page-title">
+          <RichMathText text={meta.fullTitle} />
+        </h1>
         <p className="page-lead">
           {pageId === 0
             ? 'کتاب تعاملی سه‌بعدی Pop-Up · آمادگی کامل میان‌ترم (فصل ۱ و ۲ دانشگاه فردوسی)'

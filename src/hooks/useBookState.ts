@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { ThemeMode } from '../three/Graph3DEngine';
 
+export type BookViewMode = 'book' | 'study';
+
 export interface BookPersistedState {
   currentPage: number;
   visitedPages: number[];
@@ -9,6 +11,7 @@ export interface BookPersistedState {
   bookmarks: number[];
   theme: ThemeMode;
   fontScale: 0.92 | 1 | 1.12;
+  viewMode: BookViewMode;
 }
 
 const STORAGE_KEY = 'gtbook_v1';
@@ -21,6 +24,7 @@ const DEFAULT_STATE: BookPersistedState = {
   bookmarks: [],
   theme: 'light',
   fontScale: 1,
+  viewMode: 'book',
 };
 
 function loadInitial(): BookPersistedState {
@@ -39,6 +43,7 @@ function loadInitial(): BookPersistedState {
       bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
       theme: parsed.theme === 'dark' ? 'dark' : 'light',
       fontScale: parsed.fontScale === 0.92 || parsed.fontScale === 1.12 ? parsed.fontScale : 1,
+      viewMode: parsed.viewMode === 'study' ? 'study' : 'book',
     };
   } catch {
     return DEFAULT_STATE;
@@ -65,15 +70,20 @@ export function useBookState() {
     }
   }, [state.theme, state.fontScale]);
 
-  const goToPage = (pageId: number) => {
+  const goToPage = (pageId: number, alsoVisit?: number) => {
     const clamped = Math.max(0, Math.min(14, pageId));
-    setState((prev) => ({
-      ...prev,
-      currentPage: clamped,
-      visitedPages: prev.visitedPages.includes(clamped)
-        ? prev.visitedPages
-        : [...prev.visitedPages, clamped],
-    }));
+    setState((prev) => {
+      const nextVisited = new Set(prev.visitedPages);
+      nextVisited.add(clamped);
+      if (alsoVisit !== undefined && alsoVisit >= 0 && alsoVisit <= 14) {
+        nextVisited.add(alsoVisit);
+      }
+      return {
+        ...prev,
+        currentPage: clamped,
+        visitedPages: Array.from(nextVisited),
+      };
+    });
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -115,6 +125,14 @@ export function useBookState() {
     }));
   };
 
+  const toggleViewMode = () => {
+    setState((prev) => ({ ...prev, viewMode: prev.viewMode === 'book' ? 'study' : 'book' }));
+  };
+
+  const setViewMode = (viewMode: BookViewMode) => {
+    setState((prev) => ({ ...prev, viewMode }));
+  };
+
   const resetProgress = () => {
     setState(DEFAULT_STATE);
   };
@@ -127,6 +145,8 @@ export function useBookState() {
     toggleBookmark,
     toggleTheme,
     cycleFontScale,
+    toggleViewMode,
+    setViewMode,
     resetProgress,
   };
 }

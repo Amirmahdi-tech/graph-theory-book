@@ -151,6 +151,8 @@
 .book-main {
   flex: 1;
   min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
@@ -1010,5 +1012,709 @@
   .popup-canvas-wrap {
     height: 44dvh;
     min-height: 240px;
+  }
+}
+
+/* ==========================================================
+   v2 Additions: KaTeX Isolation, Proof Animations,
+   Hardcover Book Cover, 2-Page Spread & Theorem Map
+   ========================================================== */
+
+.math-inline {
+  display: inline-block;
+  direction: ltr;
+  unicode-bidi: isolate;
+  vertical-align: baseline;
+  max-width: 100%;
+}
+
+.math-block {
+  display: block;
+  direction: ltr;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+  text-align: center;
+}
+
+.math-block .katex-display {
+  margin: 0.2rem 0;
+  font-size: 0.98em;
+}
+
+.book-spread-page .cheat-grid {
+  grid-template-columns: 1fr;
+}
+
+.math-inline-block {
+  margin: 0.35rem 0;
+}
+
+/* ---------- Proof Timeline & Step Animations ---------- */
+.proof-timeline-wrap {
+  margin-bottom: 0.8rem;
+}
+
+.proof-timeline-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--paper-lo);
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.proof-timeline-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--lapis), var(--gold));
+  transition: width 0.36s var(--ease);
+}
+
+.proof-step-slide-next {
+  animation: proofSlideNext 0.34s var(--ease);
+}
+
+.proof-step-slide-prev {
+  animation: proofSlidePrev 0.34s var(--ease);
+}
+
+@keyframes proofSlideNext {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes proofSlidePrev {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.why-drawer-anim {
+  animation: whyFadeIn 0.26s var(--ease);
+}
+
+@keyframes whyFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.proof-focus-flash {
+  outline: 3px solid var(--gold);
+  box-shadow: 0 0 0 6px var(--gold-soft), var(--shadow-card);
+  transition: box-shadow 0.3s ease;
+}
+
+/* ---------- Topbar Responsive Compaction ---------- */
+@media (max-width: 639px) {
+  .hide-xs {
+    display: none;
+  }
+  .topbar-left {
+    gap: 0.25rem;
+  }
+  .topbar .icon-btn {
+    min-width: 38px;
+    min-height: 44px;
+    padding: 0 0.45rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .hide-xs-btn {
+    display: none;
+  }
+}
+
+/* ---------- Closed 3D Hardcover Book Cover ---------- */
+.hardcover-stage {
+  min-height: 100dvh;
+  width: 100%;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3.5rem 1rem 2rem;
+  position: relative;
+  background:
+    radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--lapis) 10%, var(--paper)) 0%, var(--paper) 68%),
+    var(--paper-lo);
+}
+
+.cover-theme-btn {
+  position: fixed;
+  top: 0.9rem;
+  left: 0.9rem;
+  z-index: 15;
+}
+
+.hardcover-desk-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 480px;
+}
+
+.hardcover-3d-book {
+  position: relative;
+  width: min(410px, 88vw);
+  min-height: min(560px, 74dvh);
+  perspective: 1800px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.hardcover-inner-endpaper {
+  position: absolute;
+  inset: 6px 14px 6px 8px;
+  border-radius: 10px 4px 4px 10px;
+  background: var(--paper-hi);
+  border: 1px solid var(--line-2);
+  box-shadow: inset 0 0 28px rgba(27, 34, 48, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  z-index: 1;
+}
+
+.endpaper-frame {
+  border: 1px dashed var(--gold-mid);
+  border-radius: 10px;
+  padding: 1.25rem;
+  text-align: center;
+}
+
+.endpaper-title {
+  font-family: 'Morabba', 'Yekan Bakh', sans-serif;
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--lapis);
+  margin-bottom: 0.4rem;
+}
+
+.endpaper-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+
+.hardcover-page-edges {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 16px;
+  border-radius: 6px 0 0 6px;
+  background: repeating-linear-gradient(
+    to left,
+    #f6efe0 0px,
+    #f6efe0 2px,
+    #dfd2b9 2px,
+    #dfd2b9 3px
+  );
+  border: 1px solid rgba(27, 34, 48, 0.22);
+  z-index: 2;
+}
+
+.hardcover-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 24px;
+  border-radius: 0 12px 12px 0;
+  background: linear-gradient(to left, #1c3152, #2e4e7e 45%, #192b48);
+  box-shadow: inset -2px 0 6px rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.1rem 0;
+  z-index: 4;
+}
+
+.spine-rib {
+  width: 16px;
+  height: 3px;
+  border-radius: 999px;
+  background: #e2b45e;
+  opacity: 0.85;
+}
+
+.spine-text {
+  writing-mode: vertical-rl;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #f0d088;
+  letter-spacing: 0.02em;
+  opacity: 0.92;
+}
+
+.hardcover-ribbon {
+  position: absolute;
+  bottom: -18px;
+  left: 46px;
+  width: 22px;
+  height: 32px;
+  background: linear-gradient(to bottom, #a9502c, #c8643a);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+  z-index: 2;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.22);
+}
+
+.hardcover-front {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 20px;
+  left: 10px;
+  border-radius: 14px 4px 4px 14px;
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    linear-gradient(145deg, #274470 0%, #1d3458 55%, #162742 100%);
+  border: 1px solid rgba(226, 180, 94, 0.45);
+  box-shadow:
+    -12px 18px 38px -12px rgba(14, 18, 26, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  padding: 1rem;
+  display: flex;
+  z-index: 5;
+  transform-origin: 100% 50%;
+  transition: transform 0.62s cubic-bezier(0.32, 0.72, 0.22, 1), opacity 0.52s ease;
+}
+
+.hardcover-3d-book:hover .hardcover-front {
+  transform: rotateY(8deg);
+}
+
+.hardcover-3d-book.opening .hardcover-front {
+  transform: rotateY(152deg);
+  opacity: 0.15;
+}
+
+.hardcover-foil-border {
+  flex: 1;
+  border: 2px solid rgba(226, 180, 94, 0.65);
+  outline: 1px solid rgba(226, 180, 94, 0.25);
+  outline-offset: -7px;
+  border-radius: 10px;
+  padding: 1.1rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  color: #f6efe0;
+}
+
+.hardcover-edition-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #f0d088;
+  background: rgba(226, 180, 94, 0.14);
+  border: 1px solid rgba(226, 180, 94, 0.35);
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+}
+
+.hardcover-crest {
+  width: min(145px, 38vw);
+  height: min(145px, 38vw);
+  margin: 0.2rem 0;
+}
+
+.crest-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+}
+
+.hardcover-title {
+  font-family: 'Morabba', 'Yekan Bakh', sans-serif;
+  font-weight: 900;
+  font-size: clamp(1.35rem, 4vw, 1.85rem);
+  color: #f4d692;
+  margin: 0;
+  line-height: 1.3;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.hardcover-subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.86rem;
+  color: rgba(246, 239, 224, 0.88);
+}
+
+.hardcover-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: rgba(240, 208, 136, 0.9);
+}
+
+.hardcover-cta-row {
+  margin-top: 0.25rem;
+}
+
+.hardcover-open-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1.25rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #e2b45e, #c48d30);
+  color: #162032;
+  font-weight: 700;
+  font-size: 0.94rem;
+  box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.45);
+}
+
+.hardcover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.55rem;
+}
+
+/* ---------- Book Mode Layout & 2-Page Desktop Spread ---------- */
+.mode-book .toc-sidebar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  transform: translateX(105%);
+  visibility: hidden;
+  pointer-events: none;
+  box-shadow: var(--shadow-modal);
+}
+
+.mode-book .toc-sidebar.open {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.mode-book .toc-backdrop.open {
+  display: block;
+  position: fixed;
+  inset: 0;
+  background: rgba(14, 18, 26, 0.48);
+  z-index: 25;
+}
+
+.mode-book .page-nav-bar {
+  right: 0;
+}
+
+.book-viewport-physical {
+  padding: 1rem 1rem 5.4rem;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    color-mix(in srgb, var(--lapis) 6%, var(--paper)) 0%,
+    var(--paper-lo) 100%
+  );
+}
+
+.open-book-desk {
+  width: 100%;
+  max-width: 1360px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow-x: clip;
+}
+
+.open-book-frame {
+  width: 100%;
+  position: relative;
+  padding: 10px 18px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #243e66, #182a48);
+  box-shadow:
+    0 24px 52px -22px rgba(14, 18, 26, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.open-book-stack-right,
+.open-book-stack-left {
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  width: 12px;
+  background: repeating-linear-gradient(
+    to left,
+    var(--paper-hi) 0px,
+    var(--paper-hi) 2px,
+    var(--paper-edge) 2px,
+    var(--paper-edge) 3px
+  );
+  z-index: 1;
+}
+
+.open-book-stack-right {
+  right: 6px;
+  border-radius: 0 4px 4px 0;
+}
+
+.open-book-stack-left {
+  left: 6px;
+  border-radius: 4px 0 0 4px;
+}
+
+.book-spread {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr);
+  background: var(--paper-hi);
+  border-radius: 10px;
+  overflow: hidden;
+  perspective: 1800px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+.book-spread-page {
+  min-width: 0;
+  height: calc(100dvh - 156px);
+  min-height: 480px;
+  max-height: 820px;
+  overflow-y: auto;
+  overflow-x: clip;
+  background: var(--paper-hi);
+}
+
+.book-spread-page .book-sheet {
+  max-width: 100%;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  min-height: 100%;
+  padding: 1.45rem 1.55rem 2rem;
+  animation: none;
+}
+
+.book-spread-page .book-sheet::before {
+  display: none;
+}
+
+.book-spread-right {
+  box-shadow: inset 12px 0 24px -18px rgba(27, 34, 48, 0.16);
+}
+
+.book-spread-left {
+  box-shadow: inset -12px 0 24px -18px rgba(27, 34, 48, 0.16);
+}
+
+.book-spine-gutter {
+  position: relative;
+  background: linear-gradient(
+    to left,
+    rgba(27, 34, 48, 0.04),
+    rgba(27, 34, 48, 0.2) 50%,
+    rgba(27, 34, 48, 0.04)
+  );
+  border-right: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+
+.book-spine-ribbon {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 140px;
+  background: linear-gradient(to bottom, #a9502c, #c8643a);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  opacity: 0.9;
+}
+
+.book-colophon {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* 3D Spread Flipping Leaf Overlay */
+.page-flip-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 49%;
+  pointer-events: none;
+  z-index: 6;
+  background: linear-gradient(
+    to left,
+    var(--paper-hi),
+    var(--paper) 65%,
+    var(--paper-lo)
+  );
+  box-shadow: 0 12px 32px rgba(27, 34, 48, 0.25);
+  backface-visibility: hidden;
+}
+
+.page-flip-leaf.flip-next {
+  left: 0;
+  transform-origin: 100% 50%;
+  animation: flipLeafNext 0.42s cubic-bezier(0.32, 0.72, 0.22, 1) forwards;
+}
+
+.page-flip-leaf.flip-prev {
+  right: 0;
+  transform-origin: 0% 50%;
+  animation: flipLeafPrev 0.42s cubic-bezier(0.32, 0.72, 0.22, 1) forwards;
+}
+
+@keyframes flipLeafNext {
+  0% {
+    opacity: 0.92;
+    transform: rotateY(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: rotateY(165deg);
+  }
+}
+
+@keyframes flipLeafPrev {
+  0% {
+    opacity: 0.92;
+    transform: rotateY(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: rotateY(-165deg);
+  }
+}
+
+/* Mobile Single-Page Tactile Book Leaf */
+.mobile-book-leaf {
+  width: 100%;
+  max-width: 860px;
+  min-width: 0;
+  perspective: 1400px;
+  position: relative;
+  border-radius: 16px;
+  padding: 5px;
+  background: linear-gradient(145deg, #243e66, #182a48);
+  box-shadow: 0 12px 28px -12px rgba(14, 18, 26, 0.4);
+  overflow-x: clip;
+}
+
+.mobile-book-leaf .book-sheet {
+  border-radius: 11px;
+  animation: none;
+}
+
+.book-leaf-flip-next {
+  animation: mobileLeafNext 0.36s var(--ease);
+}
+
+.book-leaf-flip-prev {
+  animation: mobileLeafPrev 0.36s var(--ease);
+}
+
+@keyframes mobileLeafNext {
+  0% {
+    opacity: 0.45;
+    transform: rotateY(-14deg) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes mobileLeafPrev {
+  0% {
+    opacity: 0.45;
+    transform: rotateY(14deg) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) scale(1);
+  }
+}
+
+/* ---------- Theorem Dependency Map ---------- */
+.dep-map-card {
+  background: var(--paper);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  padding: 0.95rem 1rem 1.05rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dep-map-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper-hi);
+  padding: 0.5rem;
+}
+
+.dep-map-svg {
+  width: 100%;
+  min-width: 560px;
+  height: auto;
+  display: block;
+}
+
+.dep-detail-box {
+  margin-top: 0.75rem;
+  background: var(--paper-hi);
+  border: 1px solid var(--line);
+  border-right: 4px solid var(--gold);
+  border-radius: 12px;
+  padding: 0.8rem 0.95rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hardcover-front,
+  .page-flip-leaf,
+  .book-leaf-flip-next,
+  .book-leaf-flip-prev,
+  .proof-step-slide-next,
+  .proof-step-slide-prev,
+  .why-drawer-anim {
+    transition: none !important;
+    animation: none !important;
   }
 }

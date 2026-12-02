@@ -55,6 +55,9 @@ const DARK_PALETTE: Palette = {
   labelBorder: 'rgba(125, 167, 232, 0.4)',
 };
 
+const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 3.6, 7.0);
+const DEFAULT_CAMERA_TARGET = new THREE.Vector3(0, 0, 0);
+
 function groupToColor(group: SemanticColorGroup | 'dashed' | undefined, pal: Palette): number {
   switch (group) {
     case 'lapis':
@@ -114,6 +117,7 @@ function createTextSprite(
   const material = new THREE.SpriteMaterial({
     map: texture,
     transparent: true,
+    opacity: 1,
     depthTest: false,
   });
   const sprite = new THREE.Sprite(material);
@@ -135,6 +139,17 @@ interface NodeVisual {
   targetPos: THREE.Vector3;
   currentScale: number;
   targetScale: number;
+  currentColor: THREE.Color;
+  targetColor: THREE.Color;
+  currentEmissive: THREE.Color;
+  targetEmissive: THREE.Color;
+  currentEmissiveInt: number;
+  targetEmissiveInt: number;
+  currentOpacity: number;
+  targetOpacity: number;
+  wasHidden: boolean;
+  wasActive: boolean;
+  pulseTimer: number;
 }
 
 interface EdgeVisual {
@@ -144,6 +159,27 @@ interface EdgeVisual {
   labelTex?: THREE.CanvasTexture;
   labelMat?: THREE.SpriteMaterial;
   lastKey: string;
+  currentColor: THREE.Color;
+  targetColor: THREE.Color;
+  currentEmissive: THREE.Color;
+  targetEmissive: THREE.Color;
+  currentEmissiveInt: number;
+  targetEmissiveInt: number;
+  currentOpacity: number;
+  targetOpacity: number;
+  currentRadius: number;
+  targetRadius: number;
+  currentDraw: number;
+  targetDraw: number;
+  wasHidden: boolean;
+  totalIndexCount: number;
+}
+
+interface CutBurstVisual {
+  mesh: THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial>;
+  active: boolean;
+  elapsed: number;
+  duration: number;
 }
 
 export class Graph3DEngine {
@@ -161,6 +197,18 @@ export class Graph3DEngine {
   private edgeVisuals = new Map<string, EdgeVisual>();
   private walkOrb: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial> | null = null;
   private warningRing: THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial> | null = null;
+
+  // Manim-style effect pools (reusable, zero runtime allocation)
+  private cutBursts: CutBurstVisual[] = [];
+  private waveRings: THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial>[] = [];
+  private pulseBeads: THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>[] = [];
+  private waveTimer = 0;
+  private pulseTimer = 0;
+
+  // Smooth camera transition state
+  private camAnimActive = false;
+  private camTargetPos = DEFAULT_CAMERA_POS.clone();
+  private camTargetLook = DEFAULT_CAMERA_TARGET.clone();
 
   private stepIndex = 0;
   private isPlaying = false;
@@ -196,7 +244,7 @@ export class Graph3DEngine {
     this.scene.add(this.graphGroup);
 
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-    this.camera.position.set(0, 4.2, 8.2);
+    this.camera.position.copy(DEFAULT_CAMERA_POS);
 
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true;
@@ -204,10 +252,15 @@ export class Graph3DEngine {
     this.controls.minDistance = 3.2;
     this.controls.maxDistance = 18;
     this.controls.maxPolarAngle = Math.PI * 0.48;
+    // Immediately yield camera control if user drags/zooms
+    this.controls.addEventListener('start', () => {
+      this.camAnimActive = false;
+    });
 
     this.setupLights();
     this.setupGrid();
     this.setupWalkIndicators();
+    this.setupEffectPools();
     this.resize();
     this.startLoop();
   }
@@ -263,13 +316,73 @@ export class Graph3DEngine {
     this.graphGroup.add(this.warningRing);
   }
 
+  private setupEffectPools(): void {
+    // 4 reusable cut-flash bursts
+    for (let i = 0; i < 4; i++) {
+      const geo = new THREE.TorusGeometry(0.32, 0.045, 10, 28);
+      const mat = new THREE.MeshBasicMaterial({
+        color: this.pal.clay,
+        transparent: true,
+        opacity: 0,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.visible = false;
+      this.graphGroup.add(mesh);
+      this.cutBursts.push({ mesh, active: false, elapsed: 0, duration: 0.65 });
+    }
+
+    // 2 reusable BFS expanding wave rings
+    for (let i = 0; i < 2; i++) {
+      const geo = new THREE.TorusGeometry(0.5, 0.032, 10, 42);
+      const mat = new THREE.MeshBasicMaterial({
+        color: this.pal.lapis,
+        transparent: true,
+        opacity: 0,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.rotation.x = Math.PI / 2;
+      mesh.visible = false;
+      this.graphGroup.add(mesh);
+      this.waveRings.push(mesh);
+    }
+
+    // 6 reusable glowing edge energy pulse beads
+    for (let i = 0; i < 6; i++) {
+      const geo = new THREE.SphereGeometry(0.085, 14, 14);
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xe2b45e,
+        emissive: 0xe2b45e,
+        emissiveIntensity: 1.0,
+        roughness: 0.15,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.visible = false;
+      this.graphGroup.add(mesh);
+      this.pulseBeads.push(mesh);
+    }
+  }
+
+  private triggerBurstAt(pos: THREE.Vector3, colorHex: number): void {
+    if (this.reducedMotion) return;
+    const slot = this.cutBursts.find((b) => !b.active) ?? this.cutBursts[0];
+    if (!slot) return;
+    slot.active = true;
+    slot.elapsed = 0;
+    slot.mesh.position.copy(pos);
+    slot.mesh.lookAt(this.camera.position);
+    slot.mesh.material.color.setHex(colorHex);
+    slot.mesh.material.opacity = 0.95;
+    slot.mesh.scale.setScalar(0.35);
+    slot.mesh.visible = true;
+  }
+
   public setTheme(theme: ThemeMode): void {
     this.pal = theme === 'dark' ? DARK_PALETTE : LIGHT_PALETTE;
     this.setupGrid();
     if (this.spec) {
       const savedStep = this.stepIndex;
       this.loadGraph(this.spec, theme, true);
-      this.setStep(savedStep);
+      this.setStep(savedStep, false);
     }
   }
 
@@ -298,6 +411,12 @@ export class Graph3DEngine {
 
     if (this.walkOrb) this.walkOrb.visible = false;
     if (this.warningRing) this.warningRing.visible = false;
+    for (const b of this.cutBursts) {
+      b.active = false;
+      b.mesh.visible = false;
+    }
+    for (const w of this.waveRings) w.visible = false;
+    for (const p of this.pulseBeads) p.visible = false;
   }
 
   public loadGraph(spec: GraphSpec, theme?: ThemeMode, skipPopUp = false): void {
@@ -309,6 +428,8 @@ export class Graph3DEngine {
     this.popUpProgress = skipPopUp || this.reducedMotion ? 1 : 0;
     this.stepIndex = spec.defaultStep ?? 0;
     this.walkTimer = 0;
+    this.waveTimer = 0;
+    this.pulseTimer = 0;
 
     // Normalize 2D coordinates to flat floor plane centered around (0, -1.0, 0)
     const xs2d = spec.nodes.map((n) => n.x2d);
@@ -320,13 +441,20 @@ export class Graph3DEngine {
     const spanX = Math.max(1, maxX - minX);
     const spanY = Math.max(1, maxY - minY);
 
+    const initialStep = this.getCurrentStep();
+    const initialHiddenNodes = new Set(initialStep?.hiddenNodes ?? []);
+    const initialHiddenEdges = new Set(initialStep?.hiddenEdges ?? []);
+
     for (const n of spec.nodes) {
       const geo = new THREE.SphereGeometry(0.24, 28, 28);
-      const color = groupToColor(n.group, this.pal);
+      const colorHex = groupToColor(n.group, this.pal);
+      const isHidden = initialHiddenNodes.has(n.id);
       const mat = new THREE.MeshStandardMaterial({
-        color,
+        color: colorHex,
         roughness: 0.32,
         metalness: 0.08,
+        transparent: true,
+        opacity: isHidden ? 0 : 1,
       });
       const mesh = new THREE.Mesh(geo, mat);
 
@@ -337,12 +465,16 @@ export class Graph3DEngine {
       const startPos = skipPopUp || this.reducedMotion ? basePos.clone() : flatPos.clone();
 
       mesh.position.copy(startPos);
+      mesh.visible = !isHidden;
       this.graphGroup.add(mesh);
 
       const lbl = createTextSprite(n.label, this.pal, false);
       lbl.sprite.position.set(startPos.x, startPos.y + 0.42, startPos.z);
+      lbl.sprite.visible = !isHidden;
+      lbl.material.opacity = isHidden ? 0 : 1;
       this.graphGroup.add(lbl.sprite);
 
+      const c = new THREE.Color(colorHex);
       this.nodeVisuals.set(n.id, {
         data: n,
         mesh,
@@ -353,30 +485,49 @@ export class Graph3DEngine {
         flatPos,
         currentPos: startPos,
         targetPos: basePos.clone(),
-        currentScale: 1,
-        targetScale: 1,
+        currentScale: isHidden ? 0.01 : 1,
+        targetScale: isHidden ? 0.01 : 1,
+        currentColor: c.clone(),
+        targetColor: c.clone(),
+        currentEmissive: new THREE.Color(0x000000),
+        targetEmissive: new THREE.Color(0x000000),
+        currentEmissiveInt: 0,
+        targetEmissiveInt: 0,
+        currentOpacity: isHidden ? 0 : 1,
+        targetOpacity: isHidden ? 0 : 1,
+        wasHidden: isHidden,
+        wasActive: false,
+        pulseTimer: 0,
       });
     }
 
     for (const e of spec.edges) {
       const geo = new THREE.BufferGeometry();
+      const colorHex =
+        e.style && e.style !== 'dashed' ? groupToColor(e.style, this.pal) : this.pal.edgeDefault;
+      const isHidden = initialHiddenEdges.has(e.id);
+      const initOpacity = isHidden ? 0 : e.style === 'dashed' ? 0.35 : 0.92;
       const mat = new THREE.MeshStandardMaterial({
-        color: e.style && e.style !== 'dashed' ? groupToColor(e.style, this.pal) : this.pal.edgeDefault,
+        color: colorHex,
         roughness: 0.45,
         metalness: 0.05,
         transparent: true,
-        opacity: e.style === 'dashed' ? 0.35 : 0.92,
+        opacity: initOpacity,
       });
       const mesh = new THREE.Mesh(geo, mat);
+      mesh.visible = !isHidden;
       this.graphGroup.add(mesh);
 
       let labelObj: ReturnType<typeof createTextSprite> | undefined;
       const edgeText = e.weight !== undefined ? String(e.weight) : e.label;
       if (edgeText) {
         labelObj = createTextSprite(edgeText, this.pal, true);
+        labelObj.sprite.visible = !isHidden;
+        labelObj.material.opacity = isHidden ? 0 : 1;
         this.graphGroup.add(labelObj.sprite);
       }
 
+      const c = new THREE.Color(colorHex);
       this.edgeVisuals.set(e.id, {
         data: e,
         mesh,
@@ -384,10 +535,24 @@ export class Graph3DEngine {
         labelTex: labelObj?.texture,
         labelMat: labelObj?.material,
         lastKey: '',
+        currentColor: c.clone(),
+        targetColor: c.clone(),
+        currentEmissive: new THREE.Color(0x000000),
+        targetEmissive: new THREE.Color(0x000000),
+        currentEmissiveInt: 0,
+        targetEmissiveInt: 0,
+        currentOpacity: initOpacity,
+        targetOpacity: initOpacity,
+        currentRadius: 0.036,
+        targetRadius: 0.036,
+        currentDraw: isHidden ? 0 : 1,
+        targetDraw: isHidden ? 0 : 1,
+        wasHidden: isHidden,
+        totalIndexCount: 0,
       });
     }
 
-    this.applyStepTargets();
+    this.applyStepTargets(false);
     this.rebuildAllEdges(true);
     this.resetCamera();
   }
@@ -399,10 +564,27 @@ export class Graph3DEngine {
   public setStep(index: number, notify = false): void {
     if (!this.spec?.steps?.length) return;
     const clamped = Math.max(0, Math.min(index, this.spec.steps.length - 1));
+    const stepChanged = clamped !== this.stepIndex;
     this.stepIndex = clamped;
     this.walkTimer = 0;
     this.stepAutoTimer = 0;
-    this.applyStepTargets();
+    this.applyStepTargets(stepChanged);
+
+    const step = this.getCurrentStep();
+    if (!this.reducedMotion && stepChanged) {
+      if (step?.cameraPos) {
+        this.camTargetPos.set(...step.cameraPos);
+      } else {
+        this.camTargetPos.copy(DEFAULT_CAMERA_POS);
+      }
+      if (step?.cameraTarget) {
+        this.camTargetLook.set(...step.cameraTarget);
+      } else {
+        this.camTargetLook.copy(DEFAULT_CAMERA_TARGET);
+      }
+      this.camAnimActive = true;
+    }
+
     if (notify) this.onStepChange?.(clamped);
   }
 
@@ -417,22 +599,25 @@ export class Graph3DEngine {
 
   public setFlattenFactor(factor: number): void {
     this.flattenFactor = Math.max(0, Math.min(1, factor));
-    this.applyStepTargets();
+    this.applyStepTargets(false);
   }
 
   public resetCamera(): void {
-    this.camera.position.set(0, 3.6, 7.0);
-    this.controls.target.set(0, 0, 0);
+    this.camAnimActive = false;
+    this.camera.position.copy(DEFAULT_CAMERA_POS);
+    this.controls.target.copy(DEFAULT_CAMERA_TARGET);
     this.controls.update();
   }
 
-  private applyStepTargets(): void {
+  private applyStepTargets(triggerTransitions = true): void {
     if (!this.spec) return;
     const step = this.getCurrentStep();
     const activeNodes = new Set(step?.activeNodes ?? []);
     const hiddenNodes = new Set(step?.hiddenNodes ?? []);
     const activeEdges = new Set(step?.activeEdges ?? []);
     const hiddenEdges = new Set(step?.hiddenEdges ?? []);
+    const flashNodes = new Set(step?.cutFlashNodes ?? []);
+    const flashEdges = new Set(step?.cutFlashEdges ?? []);
 
     for (const [id, nv] of this.nodeVisuals) {
       let dest = nv.basePos.clone();
@@ -451,37 +636,73 @@ export class Graph3DEngine {
         }
       }
 
-      // Apply pop-up & user 2D<->3D flatten factor
       const lift = this.popUpProgress * this.flattenFactor;
       nv.targetPos.lerpVectors(nv.flatPos, dest, lift);
 
       const isHidden = hiddenNodes.has(id);
-      nv.mesh.visible = !isHidden;
-      nv.labelSprite.visible = !isHidden;
+      const isActive = !isHidden && activeNodes.has(id);
 
-      const isActive = activeNodes.has(id);
-      nv.targetScale = isActive ? 1.32 : 1.0;
+      if (triggerTransitions && ((!nv.wasHidden && isHidden) || flashNodes.has(id))) {
+        this.triggerBurstAt(nv.currentPos, this.pal.clay);
+      }
+      if (triggerTransitions && !nv.wasActive && isActive && !this.reducedMotion) {
+        nv.pulseTimer = 0.45;
+      }
+
+      nv.targetOpacity = isHidden ? 0 : 1;
+      nv.targetScale = isHidden ? 0.01 : isActive ? 1.32 : 1.0;
+
+      if (!isHidden) {
+        nv.mesh.visible = true;
+        nv.labelSprite.visible = true;
+      }
 
       const colorGroup = step?.nodeColors?.[id] ?? nv.data.group;
       const baseHex = groupToColor(colorGroup, this.pal);
-      nv.mesh.material.color.setHex(baseHex);
-      nv.mesh.material.emissive.setHex(isActive ? baseHex : 0x000000);
-      nv.mesh.material.emissiveIntensity = isActive ? 0.42 : 0;
+      nv.targetColor.setHex(baseHex);
+      nv.targetEmissive.setHex(isActive ? baseHex : 0x000000);
+      nv.targetEmissiveInt = isActive ? 0.48 : 0;
+
+      nv.wasHidden = isHidden;
+      nv.wasActive = isActive;
     }
 
     for (const [id, ev] of this.edgeVisuals) {
       const isHidden = hiddenEdges.has(id);
-      ev.mesh.visible = !isHidden;
-      if (ev.labelSprite) ev.labelSprite.visible = !isHidden;
-
-      const isActive = activeEdges.has(id);
+      const isActive = !isHidden && activeEdges.has(id);
       const styleGroup = step?.edgeColors?.[id] ?? ev.data.style;
       const colorHex =
-        styleGroup && styleGroup !== 'dashed' ? groupToColor(styleGroup, this.pal) : this.pal.edgeDefault;
-      ev.mesh.material.color.setHex(colorHex);
-      ev.mesh.material.emissive.setHex(isActive ? colorHex : 0x000000);
-      ev.mesh.material.emissiveIntensity = isActive ? 0.52 : 0;
-      ev.mesh.material.opacity = styleGroup === 'dashed' ? 0.35 : isActive ? 1 : 0.88;
+        styleGroup && styleGroup !== 'dashed'
+          ? groupToColor(styleGroup, this.pal)
+          : this.pal.edgeDefault;
+
+      if (triggerTransitions && ((!ev.wasHidden && isHidden) || flashEdges.has(id))) {
+        const nvU = this.nodeVisuals.get(ev.data.u);
+        const nvV = this.nodeVisuals.get(ev.data.v);
+        if (nvU && nvV) {
+          const mid = nvU.currentPos.clone().add(nvV.currentPos).multiplyScalar(0.5);
+          this.triggerBurstAt(mid, this.pal.clay);
+        }
+      }
+
+      // If newly appearing after being hidden, start progressive stroke draw-in from 0
+      if (triggerTransitions && ev.wasHidden && !isHidden && !this.reducedMotion) {
+        ev.currentDraw = 0;
+      }
+
+      ev.targetDraw = isHidden ? 0 : 1;
+      ev.targetOpacity = isHidden ? 0 : styleGroup === 'dashed' ? 0.35 : isActive ? 1 : 0.88;
+      ev.targetRadius = isActive ? 0.056 : 0.036;
+      ev.targetColor.setHex(colorHex);
+      ev.targetEmissive.setHex(isActive ? colorHex : 0x000000);
+      ev.targetEmissiveInt = isActive ? 0.52 : 0;
+
+      if (!isHidden) {
+        ev.mesh.visible = true;
+        if (ev.labelSprite) ev.labelSprite.visible = true;
+      }
+
+      ev.wasHidden = isHidden;
     }
   }
 
@@ -495,7 +716,6 @@ export class Graph3DEngine {
     const len = Math.max(0.001, dir.length());
     const curveAmount = e.curve ?? 0;
 
-    // Perpendicular offset in XZ + slight vertical arch
     const perp = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
     if (perp.lengthSq() < 0.001) perp.set(1, 0, 0);
     const ctrl = mid
@@ -507,21 +727,17 @@ export class Graph3DEngine {
   }
 
   private rebuildAllEdges(force = false): void {
-    const step = this.getCurrentStep();
-    const activeEdges = new Set(step?.activeEdges ?? []);
-
-    for (const [id, ev] of this.edgeVisuals) {
-      if (!ev.mesh.visible) continue;
+    for (const ev of this.edgeVisuals.values()) {
+      if (!ev.mesh.visible && ev.targetDraw === 0) continue;
       const nvU = this.nodeVisuals.get(ev.data.u);
       const nvV = this.nodeVisuals.get(ev.data.v);
       if (!nvU || !nvV) continue;
 
       const p1 = nvU.currentPos;
       const p2 = nvV.currentPos;
-      const isActive = activeEdges.has(id);
-      const radius = isActive ? 0.056 : 0.036;
+      const radius = ev.currentRadius;
 
-      const key = `${p1.x.toFixed(2)},${p1.y.toFixed(2)},${p1.z.toFixed(2)}|${p2.x.toFixed(2)},${p2.y.toFixed(2)},${p2.z.toFixed(2)}|${radius}`;
+      const key = `${p1.x.toFixed(2)},${p1.y.toFixed(2)},${p1.z.toFixed(2)}|${p2.x.toFixed(2)},${p2.y.toFixed(2)},${p2.z.toFixed(2)}|${radius.toFixed(3)}`;
       if (!force && key === ev.lastKey) continue;
       ev.lastKey = key;
 
@@ -530,6 +746,9 @@ export class Graph3DEngine {
       if (ev.data.isLoop || ev.data.u === ev.data.v) {
         const torus = new THREE.TorusGeometry(0.32, radius, 12, 32);
         ev.mesh.geometry = torus;
+        ev.totalIndexCount = torus.index
+          ? torus.index.count
+          : torus.attributes.position.count;
         const angle = ev.data.loopAngle ?? -Math.PI / 4;
         const offset = new THREE.Vector3(Math.cos(angle) * 0.36, 0.14, Math.sin(angle) * 0.36);
         ev.mesh.position.copy(p1).add(offset);
@@ -543,14 +762,27 @@ export class Graph3DEngine {
         const dist = p1.distanceTo(p2);
         if (dist < 0.02) {
           ev.mesh.geometry = new THREE.BufferGeometry();
+          ev.totalIndexCount = 0;
           continue;
         }
         const curve = this.buildEdgeCurve(ev.data, p1, p2);
-        ev.mesh.geometry = new THREE.TubeGeometry(curve, 20, radius, 8, false);
+        const tube = new THREE.TubeGeometry(curve, 24, radius, 8, false);
+        ev.mesh.geometry = tube;
+        ev.totalIndexCount = tube.index
+          ? tube.index.count
+          : tube.attributes.position.count;
         if (ev.labelSprite) {
           const midPt = curve.getPoint(0.5);
           ev.labelSprite.position.set(midPt.x, midPt.y + 0.24, midPt.z);
         }
+      }
+
+      if (ev.totalIndexCount > 0) {
+        const drawCount =
+          ev.currentDraw >= 0.999
+            ? ev.totalIndexCount
+            : Math.max(0, Math.floor((ev.totalIndexCount * ev.currentDraw) / 6) * 6);
+        ev.mesh.geometry.setDrawRange(0, drawCount);
       }
     }
   }
@@ -582,7 +814,6 @@ export class Graph3DEngine {
     if (ev && !ev.data.isLoop && ev.data.u !== ev.data.v) {
       const pStart = fromNode.currentPos;
       const pEnd = toNode.currentPos;
-      // Match curve direction carefully
       const curve =
         ev.data.u === seq[segIdx].nodeId
           ? this.buildEdgeCurve(ev.data, pStart, pEnd)
@@ -604,6 +835,86 @@ export class Graph3DEngine {
     }
   }
 
+  private updateManimEffects(dt: number): void {
+    const step = this.getCurrentStep();
+
+    // 1. Cut bursts
+    for (const b of this.cutBursts) {
+      if (!b.active) continue;
+      b.elapsed += dt;
+      const p = Math.min(1, b.elapsed / b.duration);
+      const ease = 1 - Math.pow(1 - p, 3);
+      b.mesh.scale.setScalar(0.35 + ease * 1.95);
+      b.mesh.material.opacity = (1 - p) * 0.95;
+      b.mesh.lookAt(this.camera.position);
+      if (p >= 1) {
+        b.active = false;
+        b.mesh.visible = false;
+      }
+    }
+
+    // 2. BFS expanding wave rings
+    const waveOriginId = step?.waveOriginNode;
+    const originNode = waveOriginId ? this.nodeVisuals.get(waveOriginId) : undefined;
+    if (originNode && !this.reducedMotion) {
+      this.waveTimer = (this.waveTimer + dt * 0.62 * this.speed) % 1;
+      for (let i = 0; i < this.waveRings.length; i++) {
+        const ring = this.waveRings[i];
+        const phase = (this.waveTimer + i * 0.5) % 1;
+        ring.visible = true;
+        ring.position.copy(originNode.currentPos);
+        ring.scale.setScalar(0.45 + phase * 3.8);
+        ring.material.color.setHex(i === 0 ? this.pal.lapis : this.pal.teal);
+        ring.material.opacity = (1 - phase) * 0.72;
+      }
+    } else {
+      for (const ring of this.waveRings) ring.visible = false;
+    }
+
+    // 3. Flowing edge energy pulse beads
+    const pulseIds = step?.pulseEdges ?? [];
+    if (pulseIds.length > 0 && !this.reducedMotion) {
+      this.pulseTimer = (this.pulseTimer + dt * 0.85 * this.speed) % 1;
+      for (let i = 0; i < this.pulseBeads.length; i++) {
+        const bead = this.pulseBeads[i];
+        const edgeId = pulseIds[i];
+        if (!edgeId) {
+          bead.visible = false;
+          continue;
+        }
+        const ev = this.edgeVisuals.get(edgeId);
+        if (!ev || ev.targetDraw === 0 || ev.currentDraw < 0.8) {
+          bead.visible = false;
+          continue;
+        }
+        const nvU = this.nodeVisuals.get(ev.data.u);
+        const nvV = this.nodeVisuals.get(ev.data.v);
+        if (!nvU || !nvV) {
+          bead.visible = false;
+          continue;
+        }
+        bead.visible = true;
+        const t = (this.pulseTimer + i * 0.17) % 1;
+        if (ev.data.isLoop || ev.data.u === ev.data.v) {
+          const angle = ev.data.loopAngle ?? -Math.PI / 4;
+          const offset = new THREE.Vector3(Math.cos(angle) * 0.36, 0.14, Math.sin(angle) * 0.36);
+          const loopCenter = nvU.currentPos.clone().add(offset);
+          const a = t * Math.PI * 2;
+          bead.position.set(
+            loopCenter.x + Math.cos(a) * 0.32,
+            loopCenter.y + Math.sin(a) * 0.14,
+            loopCenter.z + Math.sin(a) * 0.32
+          );
+        } else {
+          const curve = this.buildEdgeCurve(ev.data, nvU.currentPos, nvV.currentPos);
+          bead.position.copy(curve.getPoint(t));
+        }
+      }
+    } else {
+      for (const bead of this.pulseBeads) bead.visible = false;
+    }
+  }
+
   private startLoop(): void {
     const tick = (now: number) => {
       if (this.disposed) return;
@@ -612,26 +923,95 @@ export class Graph3DEngine {
 
       if (this.popUpProgress < 1) {
         this.popUpProgress = Math.min(1, this.popUpProgress + dt * 2.1);
-        this.applyStepTargets();
+        this.applyStepTargets(false);
       }
 
-      // Smoothly interpolate vertex positions & scales
-      const lerpAlpha = this.reducedMotion ? 1 : Math.min(1, dt * 9.5);
+      const posAlpha = this.reducedMotion ? 1 : Math.min(1, dt * 8.5);
+      const colorAlpha = this.reducedMotion ? 1 : Math.min(1, dt * 7.2);
+      const drawAlpha = this.reducedMotion ? 1 : Math.min(1, dt * 4.8);
+
+      // Smoothly interpolate node positions, scales, opacities, colors, and Indicate pulse
       for (const nv of this.nodeVisuals.values()) {
-        nv.currentPos.lerp(nv.targetPos, lerpAlpha);
+        nv.currentPos.lerp(nv.targetPos, posAlpha);
         nv.mesh.position.copy(nv.currentPos);
         nv.labelSprite.position.set(nv.currentPos.x, nv.currentPos.y + 0.37, nv.currentPos.z);
 
-        nv.currentScale += (nv.targetScale - nv.currentScale) * lerpAlpha;
-        nv.mesh.scale.setScalar(nv.currentScale);
+        let pulseBoost = 1;
+        if (nv.pulseTimer > 0) {
+          nv.pulseTimer = Math.max(0, nv.pulseTimer - dt);
+          pulseBoost = 1 + Math.sin((nv.pulseTimer / 0.45) * Math.PI) * 0.24;
+        }
+
+        nv.currentScale += (nv.targetScale - nv.currentScale) * posAlpha;
+        nv.mesh.scale.setScalar(Math.max(0.01, nv.currentScale * pulseBoost));
+
+        nv.currentColor.lerp(nv.targetColor, colorAlpha);
+        nv.currentEmissive.lerp(nv.targetEmissive, colorAlpha);
+        nv.currentEmissiveInt += (nv.targetEmissiveInt - nv.currentEmissiveInt) * colorAlpha;
+        nv.currentOpacity += (nv.targetOpacity - nv.currentOpacity) * colorAlpha;
+
+        nv.mesh.material.color.copy(nv.currentColor);
+        nv.mesh.material.emissive.copy(nv.currentEmissive);
+        nv.mesh.material.emissiveIntensity = nv.currentEmissiveInt;
+        nv.mesh.material.opacity = nv.currentOpacity;
+        nv.labelMat.opacity = nv.currentOpacity;
+
+        if (nv.targetOpacity === 0 && nv.currentOpacity < 0.03) {
+          nv.mesh.visible = false;
+          nv.labelSprite.visible = false;
+        }
+      }
+
+      // Smoothly interpolate edge colors, opacities, radius, and progressive draw range
+      for (const ev of this.edgeVisuals.values()) {
+        ev.currentColor.lerp(ev.targetColor, colorAlpha);
+        ev.currentEmissive.lerp(ev.targetEmissive, colorAlpha);
+        ev.currentEmissiveInt += (ev.targetEmissiveInt - ev.currentEmissiveInt) * colorAlpha;
+        ev.currentOpacity += (ev.targetOpacity - ev.currentOpacity) * colorAlpha;
+        ev.currentRadius += (ev.targetRadius - ev.currentRadius) * posAlpha;
+        ev.currentDraw += (ev.targetDraw - ev.currentDraw) * drawAlpha;
+
+        ev.mesh.material.color.copy(ev.currentColor);
+        ev.mesh.material.emissive.copy(ev.currentEmissive);
+        ev.mesh.material.emissiveIntensity = ev.currentEmissiveInt;
+        ev.mesh.material.opacity = ev.currentOpacity;
+        if (ev.labelMat) {
+          ev.labelMat.opacity = Math.min(1, ev.currentDraw * 1.4) * (ev.targetOpacity > 0 ? 1 : ev.currentOpacity);
+        }
+
+        if (ev.totalIndexCount > 0) {
+          const drawCount =
+            ev.currentDraw >= 0.995
+              ? ev.totalIndexCount
+              : Math.max(0, Math.floor((ev.totalIndexCount * ev.currentDraw) / 6) * 6);
+          ev.mesh.geometry.setDrawRange(0, drawCount);
+        }
+
+        if (ev.targetDraw === 0 && ev.currentDraw < 0.03) {
+          ev.mesh.visible = false;
+          if (ev.labelSprite) ev.labelSprite.visible = false;
+        }
       }
 
       this.rebuildAllEdges(false);
       this.updateWalkOrb(dt);
+      this.updateManimEffects(dt);
+
+      if (this.camAnimActive) {
+        const camAlpha = Math.min(1, dt * 5.2);
+        this.camera.position.lerp(this.camTargetPos, camAlpha);
+        this.controls.target.lerp(this.camTargetLook, camAlpha);
+        if (
+          this.camera.position.distanceTo(this.camTargetPos) < 0.03 &&
+          this.controls.target.distanceTo(this.camTargetLook) < 0.03
+        ) {
+          this.camAnimActive = false;
+        }
+      }
 
       if (this.isPlaying && this.spec?.steps && this.spec.steps.length > 1) {
         this.stepAutoTimer += dt * this.speed;
-        const interval = this.getCurrentStep()?.walkSequence ? 3.8 : 2.6;
+        const interval = this.getCurrentStep()?.walkSequence ? 3.8 : 2.8;
         if (this.stepAutoTimer >= interval) {
           this.stepAutoTimer = 0;
           const next = (this.stepIndex + 1) % this.spec.steps.length;
@@ -673,6 +1053,18 @@ export class Graph3DEngine {
     if (this.warningRing) {
       this.warningRing.geometry.dispose();
       this.warningRing.material.dispose();
+    }
+    for (const b of this.cutBursts) {
+      b.mesh.geometry.dispose();
+      b.mesh.material.dispose();
+    }
+    for (const w of this.waveRings) {
+      w.geometry.dispose();
+      w.material.dispose();
+    }
+    for (const p of this.pulseBeads) {
+      p.geometry.dispose();
+      p.material.dispose();
     }
     this.controls.dispose();
     this.renderer.dispose();

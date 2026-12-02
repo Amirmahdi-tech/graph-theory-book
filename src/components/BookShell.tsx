@@ -4,23 +4,28 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  FileText,
   Flame,
   Menu,
   Moon,
+  RotateCcw,
   Sun,
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BOOK_PAGES } from '../data/cramData';
 import type { BookPersistedState } from '../hooks/useBookState';
+import { RichMathText } from './RichMathText';
 
 interface BookShellProps {
   state: BookPersistedState;
-  onNavigate: (pageId: number) => void;
+  onNavigate: (pageId: number, alsoVisit?: number) => void;
   onToggleBookmark: (pageId: number) => void;
   onToggleTheme: () => void;
   onCycleFontScale: () => void;
-  children: ReactNode;
+  onToggleViewMode: () => void;
+  onCloseToCover: () => void;
+  renderPage: (pageId: number) => ReactNode;
 }
 
 export function BookShell({
@@ -29,30 +34,90 @@ export function BookShell({
   onToggleBookmark,
   onToggleTheme,
   onCycleFontScale,
-  children,
+  onToggleViewMode,
+  onCloseToCover,
+  renderPage,
 }: BookShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [flipDir, setFlipDir] = useState<'next' | 'prev' | null>(null);
+  const [flipKey, setFlipKey] = useState(0);
+  const [isWideDesktop, setIsWideDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1060px)').matches : true
+  );
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const flipTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 1060px)');
+    const onChange = (e: MediaQueryListEvent) => setIsWideDesktop(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
+    };
+  }, []);
+
+  const isBookMode = state.viewMode === 'book';
+  const isSpreadDesktop = isBookMode && isWideDesktop;
+
+  const rightPageId = Math.floor(state.currentPage / 2) * 2;
+  const leftPageId = rightPageId + 1 <= 14 ? rightPageId + 1 : null;
 
   const currentMeta = BOOK_PAGES[state.currentPage] ?? BOOK_PAGES[0];
   const progressPct = Math.round((state.visitedPages.length / BOOK_PAGES.length) * 100);
   const isBookmarked = state.bookmarks.includes(state.currentPage);
 
-  // Keyboard arrow navigation (RTL: ArrowLeft = Next page, ArrowRight = Prev page)
+  const navigateWithFlip = (targetPage: number, alsoVisit?: number) => {
+    const dir = targetPage >= state.currentPage ? 'next' : 'prev';
+    setFlipDir(dir);
+    setFlipKey((k) => k + 1);
+    onNavigate(targetPage, alsoVisit);
+    if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
+    flipTimerRef.current = window.setTimeout(() => {
+      setFlipDir(null);
+    }, 440);
+  };
+
+  const handleTurnPrev = () => {
+    if (isSpreadDesktop) {
+      if (rightPageId <= 0) return;
+      const targetRight = Math.max(0, rightPageId - 2);
+      navigateWithFlip(targetRight, targetRight + 1);
+    } else if (state.currentPage > 0) {
+      navigateWithFlip(state.currentPage - 1);
+    }
+  };
+
+  const handleTurnNext = () => {
+    if (isSpreadDesktop) {
+      if (rightPageId >= 14) return;
+      const targetRight = Math.min(14, rightPageId + 2);
+      const partner = targetRight + 1 <= 14 ? targetRight + 1 : undefined;
+      navigateWithFlip(targetRight, partner);
+    } else if (state.currentPage < 14) {
+      navigateWithFlip(state.currentPage + 1);
+    }
+  };
+
+  // Keyboard arrow navigation (RTL: ArrowLeft = Next page/spread, ArrowRight = Prev page/spread)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
       if (document.querySelector('.popup-overlay')) return;
-      if (e.key === 'ArrowLeft' && state.currentPage < 14) {
-        onNavigate(state.currentPage + 1);
-      } else if (e.key === 'ArrowRight' && state.currentPage > 0) {
-        onNavigate(state.currentPage - 1);
+      if (e.key === 'ArrowLeft') {
+        handleTurnNext();
+      } else if (e.key === 'ArrowRight') {
+        handleTurnPrev();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [state.currentPage, onNavigate]);
+  });
 
   const groups: { key: 'cover' | 'ch1' | 'ch2' | 'cram'; label: string }[] = [
     { key: 'cover', label: 'آغاز کتاب' },
@@ -62,7 +127,7 @@ export function BookShell({
   ];
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${isBookMode ? 'mode-book' : 'mode-study'}`}>
       <div
         className={`toc-backdrop ${drawerOpen ? 'open' : ''}`}
         onClick={() => setDrawerOpen(false)}
@@ -102,7 +167,9 @@ export function BookShell({
             <div key={grp.key}>
               <div className="toc-group-label">{grp.label}</div>
               {BOOK_PAGES.filter((p) => p.chapter === grp.key).map((p) => {
-                const isActive = state.currentPage === p.id;
+                const isActive = isSpreadDesktop
+                  ? p.id === rightPageId || p.id === leftPageId
+                  : state.currentPage === p.id;
                 const isVisited = state.visitedPages.includes(p.id);
                 const hasStar = state.bookmarks.includes(p.id);
                 return (
@@ -111,12 +178,21 @@ export function BookShell({
                     type="button"
                     className={`toc-item ${isActive ? 'active' : ''}`}
                     onClick={() => {
-                      onNavigate(p.id);
+                      const pairPartner = isSpreadDesktop
+                        ? p.id % 2 === 0
+                          ? p.id + 1 <= 14
+                            ? p.id + 1
+                            : undefined
+                          : p.id - 1
+                        : undefined;
+                      navigateWithFlip(p.id, pairPartner);
                       setDrawerOpen(false);
                     }}
                   >
                     <span className="toc-item-num">{p.id}</span>
-                    <span className="toc-item-title">{p.shortTitle}</span>
+                    <span className="toc-item-title">
+                      <RichMathText text={p.shortTitle} />
+                    </span>
                     <span className="toc-badges">
                       {hasStar && <Bookmark size={13} fill="var(--gold)" color="var(--gold)" />}
                       {isVisited && !isActive && <Check size={14} color="var(--teal)" />}
@@ -134,16 +210,49 @@ export function BookShell({
           <div className="topbar-right">
             <button
               type="button"
-              className="icon-btn mobile-menu-btn"
+              className={`icon-btn ${isBookMode ? '' : 'mobile-menu-btn'}`}
               aria-label="بازکردن فهرست صفحات"
               onClick={() => setDrawerOpen((o) => !o)}
             >
               <Menu size={18} />
+              {isBookMode && <span className="hide-xs">فهرست</span>}
             </button>
-            <span className="topbar-title">{currentMeta.shortTitle}</span>
+            <span className="topbar-title">
+              {isSpreadDesktop ? (
+                leftPageId !== null ? (
+                  <>صفحات {rightPageId} و {leftPageId} · <RichMathText text={BOOK_PAGES[rightPageId].shortTitle} /></>
+                ) : (
+                  <>صفحه ۱۴ · <RichMathText text={BOOK_PAGES[14].shortTitle} /></>
+                )
+              ) : (
+                <RichMathText text={currentMeta.shortTitle} />
+              )}
+            </span>
           </div>
 
           <div className="topbar-left">
+            <button
+              type="button"
+              className={`icon-btn ${isBookMode ? 'active' : ''}`}
+              aria-label="تغییر نمای کتابی و مطالعه‌ی سریع"
+              title={isBookMode ? 'تغییر به نمای مطالعه‌ی سریع' : 'تغییر به نمای کتاب واقعی'}
+              onClick={onToggleViewMode}
+            >
+              {isBookMode ? <BookOpen size={17} /> : <FileText size={17} />}
+              <span className="hide-xs">{isBookMode ? 'نمای کتابی' : 'نمای سریع'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="نمایش جلد کتاب"
+              title="بستن کتاب و نمایش جلد سخت"
+              onClick={onCloseToCover}
+            >
+              <RotateCcw size={16} />
+              <span className="hide-xs">جلد</span>
+            </button>
+
             <button
               type="button"
               className={`icon-btn ${isBookmarked ? 'active' : ''}`}
@@ -154,7 +263,7 @@ export function BookShell({
             </button>
             <button
               type="button"
-              className="icon-btn"
+              className="icon-btn hide-xs-btn"
               aria-label="تغییر اندازه‌ی فونت"
               onClick={onCycleFontScale}
             >
@@ -172,7 +281,7 @@ export function BookShell({
               type="button"
               className={`icon-btn ${state.currentPage === 14 ? 'active' : ''}`}
               aria-label="مرور شب امتحان"
-              onClick={() => onNavigate(14)}
+              onClick={() => navigateWithFlip(14)}
             >
               <Flame size={17} />
             </button>
@@ -180,7 +289,7 @@ export function BookShell({
         </header>
 
         <main
-          className="book-viewport"
+          className={`book-viewport ${isBookMode ? 'book-viewport-physical' : ''}`}
           onTouchStart={(e) => {
             const t = e.target as HTMLElement | null;
             if (t?.closest('canvas, svg, input, button')) {
@@ -198,37 +307,123 @@ export function BookShell({
             const dy = e.changedTouches[0].clientY - swipeStartRef.current.y;
             swipeStartRef.current = null;
             if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.8) {
-              // In RTL: swipe right -> next page; swipe left -> prev page
-              if (dx > 0 && state.currentPage < 14) onNavigate(state.currentPage + 1);
-              else if (dx < 0 && state.currentPage > 0) onNavigate(state.currentPage - 1);
+              if (dx > 0) handleTurnNext();
+              else handleTurnPrev();
             }
           }}
         >
-          {children}
+          {isSpreadDesktop ? (
+            <div className="open-book-desk">
+              <div className="open-book-frame">
+                <div className="open-book-stack-right" aria-hidden="true" />
+                <div className="open-book-stack-left" aria-hidden="true" />
+
+                <div className="book-spread">
+                  {/* Right Half: Even Page (in RTL reading order, lower page number is on the RIGHT) */}
+                  <div className="book-spread-page book-spread-right" data-page-id={rightPageId}>
+                    {renderPage(rightPageId)}
+                  </div>
+
+                  {/* Center Spine Gutter + Bookmark Ribbon */}
+                  <div className="book-spine-gutter" aria-hidden="true">
+                    <div className="book-spine-ribbon" />
+                  </div>
+
+                  {/* Left Half: Odd Page or Back Endpaper Colophon */}
+                  <div
+                    className="book-spread-page book-spread-left"
+                    data-page-id={leftPageId ?? 'colophon'}
+                  >
+                    {leftPageId !== null ? (
+                      renderPage(leftPageId)
+                    ) : (
+                      <section className="book-sheet book-colophon">
+                        <div className="page-kicker">
+                          <BookOpen size={14} />
+                          <span>صفحه‌ی پایانی کتاب</span>
+                        </div>
+                        <h2 className="page-title">پایان دفتر میان‌ترم · آماده‌ی ۲۰ گرفتن!</h2>
+                        <p className="page-lead">
+                          تمام مطالب فصل اول و دوم و ۱۵ برهان اصلی امتحان با تئاتر سه‌بعدی مرور شد.
+                        </p>
+                        <div className="callout callout-tip" style={{ marginTop: '1.2rem' }}>
+                          <div className="callout-title">کارنامه‌ی مطالعه‌ی شما</div>
+                          <p style={{ margin: '0.3rem 0' }}>
+                            پیشرفت کل: <strong>{progressPct}%</strong> ({state.visitedPages.length} از ۱۵ صفحه دیده شده)
+                          </p>
+                          <p style={{ margin: '0.3rem 0' }}>
+                            تمرین‌های حل‌شده: <strong>{state.solvedExercises.length}</strong> · فلش‌کارت‌های مسلط:{' '}
+                            <strong>{state.masteredFlashcards.length}</strong>
+                          </p>
+                        </div>
+                        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginTop: '1.2rem' }}>
+                          <button type="button" className="btn-popup-3d" onClick={onCloseToCover}>
+                            <RotateCcw size={16} />
+                            بستن جلد کتاب
+                          </button>
+                          <button type="button" className="btn-secondary" onClick={() => navigateWithFlip(0, 1)}>
+                            بازگشت به جلد و فهرست
+                          </button>
+                        </div>
+                      </section>
+                    )}
+                  </div>
+
+                  {/* 3D Animated Page-Flip Overlay when turning spreads */}
+                  {flipDir && (
+                    <div
+                      key={flipKey}
+                      className={`page-flip-leaf ${flipDir === 'next' ? 'flip-next' : 'flip-prev'}`}
+                      aria-hidden="true"
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : isBookMode ? (
+            <div
+              key={`leaf-${state.currentPage}-${flipKey}`}
+              className={`mobile-book-leaf ${
+                flipDir === 'next'
+                  ? 'book-leaf-flip-next'
+                  : flipDir === 'prev'
+                  ? 'book-leaf-flip-prev'
+                  : ''
+              }`}
+            >
+              {renderPage(state.currentPage)}
+            </div>
+          ) : (
+            renderPage(state.currentPage)
+          )}
         </main>
 
         <footer className="page-nav-bar">
           <button
             type="button"
             className="nav-turn-btn"
-            disabled={state.currentPage <= 0}
-            onClick={() => onNavigate(state.currentPage - 1)}
+            disabled={isSpreadDesktop ? rightPageId <= 0 : state.currentPage <= 0}
+            onClick={handleTurnPrev}
           >
             <ChevronRight size={17} />
-            صفحه‌ی قبل
+            {isSpreadDesktop ? 'ورق قبل' : 'صفحه‌ی قبل'}
           </button>
 
           <span className="page-counter">
-            صفحه {state.currentPage} از ۱۴
+            {isSpreadDesktop
+              ? leftPageId !== null
+                ? `صفحات ${rightPageId} و ${leftPageId} از ۱۴`
+                : 'صفحه ۱۴ از ۱۴ (پایان)'
+              : `صفحه ${state.currentPage} از ۱۴`}
           </span>
 
           <button
             type="button"
             className="nav-turn-btn primary"
-            disabled={state.currentPage >= 14}
-            onClick={() => onNavigate(state.currentPage + 1)}
+            disabled={isSpreadDesktop ? rightPageId >= 14 : state.currentPage >= 14}
+            onClick={handleTurnNext}
           >
-            صفحه‌ی بعد
+            {isSpreadDesktop ? 'ورق بعد' : 'صفحه‌ی بعد'}
             <ChevronLeft size={17} />
           </button>
         </footer>

@@ -7,6 +7,7 @@ import {
 import type { GraphEdge, GraphNode, GraphSpec } from '../../types/graph';
 import { usePopUp3D } from '../GraphFigureCard';
 import { MathTex } from '../MathTex';
+import { RichMathText } from '../RichMathText';
 
 interface ConnPreset {
   id: string;
@@ -18,7 +19,7 @@ interface ConnPreset {
 const CONN_PRESETS: ConnPreset[] = [
   {
     id: 'strict',
-    label: 'گراف با نامساوی اکید (κ=1 < κ′=3 < δ=3)',
+    label: 'گراف با نامساوی اکید ($\\kappa=1 < \\kappa\'=3 \\le \\delta=3$)',
     nodes: [
       { id: 'c', label: 'c', x2d: 180, y2d: 110, x3d: 0, y3d: 0.3, z3d: 0 },
       { id: 'a1', label: 'a1', x2d: 75, y2d: 48, x3d: -1.8, y3d: 1.0, z3d: -0.6 },
@@ -35,7 +36,7 @@ const CONN_PRESETS: ConnPreset[] = [
   },
   {
     id: 'g3',
-    label: 'شکل ۲-۱۳ کتاب (G₃: همبندی ۳)',
+    label: 'شکل ۲-۱۳ کتاب ($G_3$: همبندی $3$)',
     nodes: [
       { id: 'c', label: 'c', x2d: 180, y2d: 110, x3d: 0, y3d: 1.2, z3d: 0 },
       { id: '1', label: 'v1', x2d: 105, y2d: 45, x3d: -1.4, y3d: 0, z3d: -1.1 },
@@ -80,12 +81,12 @@ export function ConnectivityWhitneyLab() {
     edges: preset.edges,
     steps: [
       {
-        title: '۱. گراف اولیه و کمینه‌درجه δ',
-        caption: `کمینه‌درجه δ=${metrics.delta}، همبندی یالی κ′=${metrics.kappaPrime}، همبندی رأسی κ=${metrics.kappa}.`,
+        title: '۱. گراف اولیه و کمینه‌درجه $\\delta$',
+        caption: `کمینه‌درجه $\\delta=${metrics.delta}$، همبندی یالی $\\kappa'=${metrics.kappaPrime}$، همبندی رأسی $\\kappa=${metrics.kappa}$.`,
       },
       {
         title: '۲. برش رأسی مینیمم (حذف کمترین رأس)',
-        caption: `با حذف برش رأسی {${metrics.minVertexCut.join(', ')}} گراف به چند مؤلفه‌ی جداگانه می‌شکند.`,
+        caption: `با حذف برش رأسی $\\{${metrics.minVertexCut.join(', ')}\\}$ گراف به چند مؤلفه‌ی جداگانه می‌شکند.`,
         hiddenNodes: metrics.minVertexCut,
         hiddenEdges: preset.edges
           .filter((e) => metrics.minVertexCut.includes(e.u) || metrics.minVertexCut.includes(e.v))
@@ -93,7 +94,7 @@ export function ConnectivityWhitneyLab() {
       },
       {
         title: '۳. برش یالی مینیمم (حذف کمترین یال)',
-        caption: `حذف یال‌های برش یالی مینیمم (به اندازه‌ی κ′=${metrics.kappaPrime}) گراف را ناهمبند می‌کند.`,
+        caption: `حذف یال‌های برش یالی مینیمم (به اندازه‌ی $\\kappa'=${metrics.kappaPrime}$) گراف را ناهمبند می‌کند.`,
         activeEdges: metrics.minEdgeCut,
         edgeColors: Object.fromEntries(metrics.minEdgeCut.map((id) => [id, 'clay' as const])),
       },
@@ -120,7 +121,7 @@ export function ConnectivityWhitneyLab() {
                 setRemovedEdges([]);
               }}
             >
-              {p.label}
+              <RichMathText text={p.label} />
             </button>
           ))}
         </div>
@@ -135,7 +136,7 @@ export function ConnectivityWhitneyLab() {
             setRemovedEdges([]);
           }}
         >
-          حذف رأس (تست κ)
+          حذف رأس (تست <MathTex tex="\kappa" />)
         </button>
         <button
           type="button"
@@ -145,7 +146,7 @@ export function ConnectivityWhitneyLab() {
             setRemovedVertices([]);
           }}
         >
-          حذف یال (تست κ′)
+          حذف یال (تست <MathTex tex="\kappa'" />)
         </button>
         <MathTex tex={`\\kappa=${metrics.kappa} \\le \\kappa'=${metrics.kappaPrime} \\le \\delta=${metrics.delta}`} />
       </div>

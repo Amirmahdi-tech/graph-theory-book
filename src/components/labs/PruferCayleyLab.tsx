@@ -22,7 +22,7 @@ export function PruferCayleyLab() {
     if (nums.some((x) => x > n)) {
       return {
         valid: false as const,
-        error: `برای دنباله‌ای با ${nums.length} عضو، هر عدد باید بین 1 تا n=${n} باشد.`,
+        error: `برای دنباله‌ای با ${nums.length} عضو، هر عدد باید بین ۱ تا $n=${n}$ باشد.`,
       };
     }
     const decoded = pruferDecode(nums);
@@ -61,8 +61,8 @@ export function PruferCayleyLab() {
         .filter((e) => removedSoFar.includes(e.u) || removedSoFar.includes(e.v))
         .map((e) => e.id);
       return {
-        title: `مرحله ${idx + 1}: حذف کوچک‌ترین برگ (${st.leaf})`,
-        caption: `کوچک‌ترین برگِ باقی‌مانده s${idx + 1}=${st.leaf} و همسایه‌اش t${idx + 1}=${st.neighbor} است → حذف رأس ${st.leaf} و ثبت ${st.neighbor} در دنباله.`,
+        title: `مرحله ${idx + 1}: حذف کوچک‌ترین برگ ($${st.leaf}$)`,
+        caption: `کوچک‌ترین برگِ باقی‌مانده $s_{${idx + 1}}=${st.leaf}$ و همسایه‌اش $t_{${idx + 1}}=${st.neighbor}$ است ← حذف رأس $${st.leaf}$ و ثبت $${st.neighbor}$ در دنباله.`,
         hiddenNodes: removedSoFar,
         hiddenEdges,
         activeNodes: [String(st.leaf), String(st.neighbor)],
@@ -72,8 +72,8 @@ export function PruferCayleyLab() {
 
     const spec: GraphSpec = {
       id: `prufer-${parsed.code.join('-')}`,
-      title: `درخت متناظر با کد پرفر (${parsed.code.join(', ')})`,
-      subtitle: `n = ${n} · تعداد کل درختان نشان‌دار = ${n}^${n - 2} = ${Math.pow(n, n - 2)}`,
+      title: `درخت متناظر با کد پرفر $(${parsed.code.join(', ')})$`,
+      subtitle: `$n = ${n}$ · تعداد کل درختان نشان‌دار $= ${n}^{${n - 2}} = ${Math.pow(n, n - 2)}$`,
       nodes,
       edges,
       steps,
@@ -107,7 +107,7 @@ export function PruferCayleyLab() {
 
       <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '0.7rem' }}>
         <label style={{ fontSize: '0.88rem', fontWeight: 600 }}>
-          دنباله‌ی <span dir="ltr">(n−2)</span>-تایی پرفر:
+          دنباله‌ی <MathTex tex="(n-2)" />-تایی پرفر:
         </label>
         <input
           type="text"
@@ -184,16 +184,14 @@ export function PruferCayleyLab() {
                 <strong>گام {activeStep + 1} از {currentDecodeSteps.length} (ساخت درخت از دنباله):</strong>{' '}
                 {activeStep < parsed.code.length ? (
                   <span>
-                    کوچک‌ترین عدد از <span dir="ltr">N</span> که در باقی‌مانده‌ی دنباله نیست{' '}
-                    <span dir="ltr">s{activeStep + 1} = {currentDecodeSteps[activeStep].s}</span> است؛ آن را به{' '}
-                    <span dir="ltr">t{activeStep + 1} = {currentDecodeSteps[activeStep].t}</span> وصل می‌کنیم.
+                    کوچک‌ترین عدد از <MathTex tex="N" /> که در باقی‌مانده‌ی دنباله نیست{' '}
+                    <MathTex tex={`s_{${activeStep + 1}} = ${currentDecodeSteps[activeStep].s}`} /> است؛ آن را به{' '}
+                    <MathTex tex={`t_{${activeStep + 1}} = ${currentDecodeSteps[activeStep].t}`} /> وصل می‌کنیم.
                   </span>
                 ) : (
                   <span>
-                    دو عضو باقی‌مانده در <span dir="ltr">N</span> یعنی{' '}
-                    <span dir="ltr">
-                      ({currentDecodeSteps[activeStep].s}, {currentDecodeSteps[activeStep].t})
-                    </span>{' '}
+                    دو عضو باقی‌مانده در <MathTex tex="N" /> یعنی{' '}
+                    <MathTex tex={`(${currentDecodeSteps[activeStep].s}, ${currentDecodeSteps[activeStep].t})`} />{' '}
                     با آخرین یال به هم وصل می‌شوند!
                   </span>
                 )}

@@ -7,6 +7,7 @@ import {
 import type { GraphEdge, GraphNode, GraphSpec } from '../../types/graph';
 import { usePopUp3D } from '../GraphFigureCard';
 import { MathTex } from '../MathTex';
+import { RichMathText } from '../RichMathText';
 
 interface KirchhoffPreset {
   id: string;
@@ -18,7 +19,7 @@ interface KirchhoffPreset {
 const KIRCHHOFF_PRESETS: KirchhoffPreset[] = [
   {
     id: 'fig212',
-    label: 'مثال کتاب شکل ۲-۱۲ (τ = ۸۶۴)',
+    label: 'مثال کتاب شکل ۲-۱۲ ($\\tau = 864$)',
     nodes: [
       { id: 'v1', label: 'v1', x2d: 180, y2d: 180, x3d: 0, y3d: -1.2, z3d: 0 },
       { id: 'v2', label: 'v2', x2d: 90, y2d: 135, x3d: -1.4, y3d: -0.4, z3d: 0.7 },
@@ -38,7 +39,7 @@ const KIRCHHOFF_PRESETS: KirchhoffPreset[] = [
   },
   {
     id: 'k4',
-    label: 'گراف کامل K₄ (τ = ۱۶)',
+    label: 'گراف کامل $K_4$ ($\\tau = 16$)',
     nodes: [
       { id: '1', label: '1', x2d: 115, y2d: 50, x3d: -1.1, y3d: 1, z3d: 0.8 },
       { id: '2', label: '2', x2d: 245, y2d: 50, x3d: 1.1, y3d: 1, z3d: -0.8 },
@@ -75,7 +76,7 @@ export function DegreeCountKirchhoffLab() {
   const spec3D: GraphSpec = {
     id: `kirchhoff-${preset.id}`,
     title: preset.label,
-    subtitle: `تعداد درختان فراگیر از قضیه‌ی ماتریس کیرشهف = ${kirchhoff.tau}`,
+    subtitle: `تعداد درختان فراگیر از قضیه‌ی ماتریس کیرشهف $= ${kirchhoff.tau}$`,
     nodes: preset.nodes,
     edges: preset.edges,
   };
@@ -85,7 +86,7 @@ export function DegreeCountKirchhoffLab() {
       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
         <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
           <Calculator size={16} color="var(--teal)" />
-          آزمایشگاه اثبات ۴ · شمارش T(n, k) و قضیه‌ی ماتریس کیرشهف
+          آزمایشگاه اثبات ۴ · شمارش <MathTex tex="T(n, k)" /> و قضیه‌ی ماتریس کیرشهف
         </strong>
       </div>
 
@@ -94,7 +95,7 @@ export function DegreeCountKirchhoffLab() {
         <div className="callout-title">بخش الف · ماشین‌حساب زنده‌ی قضیه‌ی ۲-۳-۶: <MathTex tex="T(n, k)" /></div>
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center', margin: '0.5rem 0' }}>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-            <span>n (تعداد رئوس): <strong>{nVal}</strong></span>
+            <span><MathTex tex="n" /> (تعداد رئوس): <strong>{nVal}</strong></span>
             <input
               type="range"
               min={3}
@@ -104,7 +105,7 @@ export function DegreeCountKirchhoffLab() {
             />
           </label>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-            <span>k (درجه رأس مشخص): <strong>{safeK}</strong></span>
+            <span><MathTex tex="k" /> (درجه رأس مشخص): <strong>{safeK}</strong></span>
             <input
               type="range"
               min={1}
@@ -123,7 +124,7 @@ export function DegreeCountKirchhoffLab() {
       {/* Part B: Interactive Kirchhoff Matrix Q* */}
       <div style={{ marginTop: '1rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
-          <strong>بخش ب · ماتریس لاپلاسین <span dir="ltr">Q</span> و حذف سطر و ستون دلخواه</strong>
+          <strong>بخش ب · ماتریس لاپلاسین <MathTex tex="Q" /> و حذف سطر و ستون دلخواه</strong>
           <div className="tab-strip" style={{ margin: 0 }}>
             {KIRCHHOFF_PRESETS.map((p, idx) => (
               <button
@@ -137,14 +138,14 @@ export function DegreeCountKirchhoffLab() {
                   setDelCol(p.nodes.length - 1);
                 }}
               >
-                {p.label}
+                <RichMathText text={p.label} />
               </button>
             ))}
           </div>
         </div>
 
         <p style={{ margin: '0 0 0.5rem', fontSize: '0.86rem', color: 'var(--ink-2)' }}>
-          روی هر درایه‌ی ماتریس <span dir="ltr">Q</span> کلیک کنید تا سطر <span dir="ltr">s</span> و ستون <span dir="ltr">t</span> خط بخورد و ببینید دترمینان <span dir="ltr">(-1)^(s+t) det(Q*)</span> همیشه عدد ثابتی می‌دهد:
+          روی هر درایه‌ی ماتریس <MathTex tex="Q" /> کلیک کنید تا سطر <MathTex tex="s" /> و ستون <MathTex tex="t" /> خط بخورد و ببینید دترمینان <MathTex tex="(-1)^{s+t}\det(Q^*)" /> همیشه عدد ثابتی می‌دهد:
         </p>
 
         <div style={{ overflowX: 'auto' }}>

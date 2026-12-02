@@ -2,6 +2,7 @@ import { Box, Eye } from 'lucide-react';
 import { createContext, useContext } from 'react';
 import type { GraphEdge, GraphSpec, SemanticColorGroup } from '../types/graph';
 import type { ProofSpec } from '../types/proof';
+import { RichMathText } from './RichMathText';
 
 export interface PopUp3DContextValue {
   openGraph3D: (spec: GraphSpec, initialStep?: number) => void;
@@ -174,8 +175,14 @@ export function GraphFigureCard({
     <figure className="figure-card">
       <div className="figure-top">
         <div>
-          <div className="figure-title">{spec.title}</div>
-          {spec.subtitle && <div className="figure-subtitle">{spec.subtitle}</div>}
+          <div className="figure-title">
+            <RichMathText text={spec.title} />
+          </div>
+          {spec.subtitle && (
+            <div className="figure-subtitle">
+              <RichMathText text={spec.subtitle} />
+            </div>
+          )}
         </div>
         <span className="badge badge-lapis">
           <Eye size={13} />
@@ -246,7 +253,9 @@ export function GraphFigureCard({
       </div>
 
       <div className="figure-actions">
-        <span className="figure-subtitle">{caption ?? step?.caption ?? 'روی شکل بزنید تا به صورت کتاب Pop-Up سه‌بعدی شود'}</span>
+        <span className="figure-subtitle">
+          <RichMathText text={caption ?? step?.caption ?? 'روی شکل بزنید تا به صورت کتاب Pop-Up سه‌بعدی شود'} />
+        </span>
         <button
           type="button"
           className="btn-popup-3d"

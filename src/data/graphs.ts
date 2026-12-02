@@ -33,7 +33,7 @@ const petersenInner = circleNodes(['6', '7', '8', '9', '10'], 180, 110, 40, 40, 
 export const PETERSEN_GRAPH: GraphSpec = {
   id: 'petersen-cover',
   title: 'گراف پترسن (نماد کتاب)',
-  subtitle: '۱۰ رأس، ۱۵ یال، ۳-منتظم، بدون دور ۳ و ۴ (دور کوتاه = ۵)',
+  subtitle: '۱۰ رأس، ۱۵ یال، $3$-منتظم، بدون دور ۳ و ۴ (دور کوتاه $= 5$)',
   nodes: [...petersenOuter, ...petersenInner],
   edges: [
     { id: 'po1', u: '1', v: '2', style: 'lapis' },
@@ -58,10 +58,11 @@ export const PETERSEN_GRAPH: GraphSpec = {
       caption: 'پنج‌ضلعی بیرونی (لاجوردی) + پنج‌پر درونی (طلایی) در دو ارتفاع متفاوت.',
     },
     {
-      title: 'وجود دور فرد (طول ۵) ← نادوبخشی بودن',
+      title: 'وجود دور فرد (طول ۵) $\\leftarrow$ نادوبخشی بودن',
       caption: 'دور پنج‌ضلعی بیرونی طول ۵ دارد؛ پس پترسن نمی‌تواند دوبخشی باشد!',
       activeNodes: ['1', '2', '3', '4', '5'],
       activeEdges: ['po1', 'po2', 'po3', 'po4', 'po5'],
+      pulseEdges: ['po1', 'po2', 'po3', 'po4', 'po5'],
     },
   ],
 };
@@ -70,7 +71,7 @@ export const PETERSEN_GRAPH: GraphSpec = {
 export const LECTURE01_MULTIGRAPH: GraphSpec = {
   id: 'lec01-multigraph',
   title: 'شکل ۱ جزوه‌ی ۱ · گراف چندگانه با طوقه و یال موازی',
-  subtitle: 'V={u,v,w,x,y} ، دو طوقه‌ی i و j ، و دو یال چندگانه‌ی e و f',
+  subtitle: '$V=\\{u,v,w,x,y\\}$، دو طوقه‌ی $i$ و $j$، و دو یال چندگانه‌ی $e$ و $f$',
   nodes: [
     { id: 'u', label: 'u', x2d: 110, y2d: 55, x3d: -1.3, y3d: 0.9, z3d: -0.7, group: 'lapis' },
     { id: 'v', label: 'v', x2d: 250, y2d: 55, x3d: 1.3, y3d: 0.9, z3d: -0.7, group: 'lapis' },
@@ -93,12 +94,13 @@ export const LECTURE01_MULTIGRAPH: GraphSpec = {
   steps: [
     {
       title: 'گراف کامل با طوقه و یال چندگانه',
-      caption: 'طوقه‌های i و j به یک رأس برمی‌گردند (سفالی)؛ یال‌های e و f بین زوجِ یکسان {u,v} هستند.',
+      caption: 'طوقه‌های $i$ و $j$ به یک رأس برمی‌گردند (سفالی)؛ یال‌های $e$ و $f$ بین زوجِ یکسان $\\{u,v\\}$ هستند.',
     },
     {
-      title: 'حذف طوقه‌ها و یال‌های تکراری ← گراف ساده‌ی زمینه',
-      caption: 'با حذف i, j و یکی از دو یال e, f، گراف ساده‌ی زمینه‌ی G حاصل می‌شود.',
+      title: 'حذف طوقه‌ها و یال‌های تکراری $\\leftarrow$ گراف ساده‌ی زمینه',
+      caption: 'با حذف $i, j$ و یکی از دو یال $e, f$، گراف ساده‌ی زمینه‌ی $G$ حاصل می‌شود.',
       hiddenEdges: ['i', 'j', 'f'],
+      cutFlashEdges: ['i', 'j', 'f'],
     },
   ],
 };
@@ -106,8 +108,8 @@ export const LECTURE01_MULTIGRAPH: GraphSpec = {
 // 3. Lecture 03 Fig 1: Isomorphic but non-equal graphs G and H
 export const ISO_G: GraphSpec = {
   id: 'iso-g',
-  title: 'گراف G (جزوه‌ی ۳ شکل ۱)',
-  subtitle: 'u با w مجاور است',
+  title: 'گراف $G$ (جزوه‌ی ۳ شکل ۱)',
+  subtitle: '$u$ با $w$ مجاور است',
   nodes: [
     { id: 'u', label: 'u', x2d: 100, y2d: 55, x3d: -1.3, y3d: 0.8, z3d: -0.8, group: 'lapis' },
     { id: 'v', label: 'v', x2d: 260, y2d: 55, x3d: 1.3, y3d: 0.8, z3d: -0.8, group: 'teal' },
@@ -126,12 +128,12 @@ export const ISO_G: GraphSpec = {
   ],
   steps: [
     {
-      title: 'گراف G با یال قطری uw',
-      caption: 'رأس u در G با w مجاور است (درجه‌ی ۳).',
+      title: 'گراف $G$ با یال قطری $uw$',
+      caption: 'رأس $u$ در $G$ با $w$ مجاور است (درجه‌ی ۳).',
       activeEdges: ['e'],
     },
     {
-      title: 'تبدیل ریخت (Morph) به ساختار H',
+      title: 'تبدیل ریخت (Morph) به ساختار $H$',
       caption: 'اگر جای برچسب‌ها جابه‌جا شود، ساختار دقیقاً یکسان می‌ماند.',
       morphPositions: {
         u: [1.3, 0.8, -0.8],
@@ -146,8 +148,8 @@ export const ISO_G: GraphSpec = {
 
 export const ISO_H: GraphSpec = {
   id: 'iso-h',
-  title: 'گراف H (ناهمسان با G ولی یک‌ریخت)',
-  subtitle: 'رأس‌ها همانند، اما u با w مجاور نیست!',
+  title: 'گراف $H$ (ناهمسان با $G$ ولی یک‌ریخت)',
+  subtitle: 'رأس‌ها همانند، اما $u$ با $w$ مجاور نیست!',
   nodes: [
     { id: 'u', label: 'u', x2d: 100, y2d: 55, x3d: -1.3, y3d: 0.8, z3d: -0.8, group: 'clay' },
     { id: 'v', label: 'v', x2d: 260, y2d: 55, x3d: 1.3, y3d: 0.8, z3d: -0.8, group: 'lapis' },
@@ -166,8 +168,8 @@ export const ISO_H: GraphSpec = {
   ],
   steps: [
     {
-      title: 'گراف H: ساختار یکسان با نام‌گذاری متفاوت',
-      caption: 'در H دیگر uw یال نیست (پس G ≠ H)، اما با نگاشت f، G ≅ H برقرار است.',
+      title: 'گراف $H$: ساختار یکسان با نام‌گذاری متفاوت',
+      caption: 'در $H$ دیگر $uw$ یال نیست (پس $G \\neq H$)، اما با نگاشت $f$، $G \\cong H$ برقرار است.',
       activeEdges: ['h5'],
     },
   ],
@@ -176,8 +178,8 @@ export const ISO_H: GraphSpec = {
 // Lecture 03 Fig 2: Matrix Graph H (4 vertices, 8 edges including e8 loop on v4)
 export const MATRIX_GRAPH_H: GraphSpec = {
   id: 'lec03-matrix-h',
-  title: 'شکل ۲ جزوه‌ی ۳ · گراف H برای ماتریس مجاورت و وقوع',
-  subtitle: '۴ رأس، ۳ یال موازی بین v1 و v4، و طوقه‌ی e8 روی v4',
+  title: 'شکل ۲ جزوه‌ی ۳ · گراف $H$ برای ماتریس مجاورت و وقوع',
+  subtitle: '۴ رأس، ۳ یال موازی بین $v_1$ و $v_4$، و طوقه‌ی $e_8$ روی $v_4$',
   nodes: [
     { id: 'v1', label: 'v1', x2d: 105, y2d: 55, x3d: -1.4, y3d: 0.9, z3d: -0.7, group: 'lapis' },
     { id: 'v2', label: 'v2', x2d: 255, y2d: 55, x3d: 1.4, y3d: 0.9, z3d: -0.7, group: 'teal' },
@@ -217,32 +219,34 @@ export const SUBGRAPH_FIG_1_6: GraphSpec = {
   ],
   steps: [
     {
-      title: '۱. گراف اصلی G',
-      caption: 'شامل هر ۴ رأس و هر ۶ یال (a, b, c, d, e, f).',
+      title: '۱. گراف اصلی $G$',
+      caption: 'شامل هر ۴ رأس و هر ۶ یال ($a, b, c, d, e, f$).',
     },
     {
-      title: '۲. زیرگراف فراگیر G',
-      caption: 'همه‌ی رئوس V(G) حفظ شده‌اند و فقط برخی یال‌ها (مثل b و f) حذف شده‌اند.',
+      title: '۲. زیرگراف فراگیر $G$',
+      caption: 'همه‌ی رئوس $V(G)$ حفظ شده‌اند و فقط برخی یال‌ها (مثل $b$ و $f$) حذف شده‌اند.',
       hiddenEdges: ['b', 'f'],
+      cutFlashEdges: ['b', 'f'],
       edgeColors: { a: 'teal', c: 'teal', d: 'teal', e: 'teal' },
     },
     {
-      title: '۳. زیرگراف القایی رأسی G - v = G[{u,w,z}]',
-      caption: 'با حذف رأس v، همه‌ی یال‌های متصل به v (یعنی a, c, d) هم خودکار حذف می‌شوند.',
+      title: '۳. زیرگراف القایی رأسی $G - v = G[\\{u,w,z\\}]$',
+      caption: 'با حذف رأس $v$، همه‌ی یال‌های متصل به $v$ (یعنی $a, c, d$) هم خودکار حذف می‌شوند.',
       hiddenNodes: ['v'],
       hiddenEdges: ['a', 'c', 'd'],
+      cutFlashNodes: ['v'],
     },
     {
-      title: '۴. زیرگراف القایی رأسی G[{u, v, z}]',
-      caption: 'رأس‌های u, v, z و تمام یال‌هایی از G که هر دو سرشان در {u, v, z} باشد (a و d).',
+      title: '۴. زیرگراف القایی رأسی $G[\\{u, v, z\\}]$',
+      caption: 'رأس‌های $u, v, z$ و تمام یال‌هایی از $G$ که هر دو سرشان در $\\{u, v, z\\}$ باشد ($a$ و $d$).',
       hiddenNodes: ['w'],
       hiddenEdges: ['b', 'c', 'e', 'f'],
       activeNodes: ['u', 'v', 'z'],
       edgeColors: { a: 'gold', d: 'gold' },
     },
     {
-      title: '۵. زیرگراف القایی یالی G[{a, e, f}]',
-      caption: 'فقط یال‌های {a, e, f} و دو سرِ آن‌ها انتخاب می‌شوند (پس یال‌های b, c, d نمی‌آیند!).',
+      title: '۵. زیرگراف القایی یالی $G[\\{a, e, f\\}]$',
+      caption: 'فقط یال‌های $\\{a, e, f\\}$ و دو سرِ آن‌ها انتخاب می‌شوند (پس یال‌های $b, c, d$ نمی‌آیند!).',
       hiddenEdges: ['b', 'c', 'd'],
       activeEdges: ['a', 'e', 'f'],
       edgeColors: { a: 'lapis', e: 'lapis', f: 'lapis' },
@@ -274,8 +278,8 @@ export const WALK_TRAIL_PATH_FIG: GraphSpec = {
   ],
   steps: [
     {
-      title: '۱. گشت (Walk): u e v e u k y m w',
-      caption: 'در گشت تکرار یال و رأس آزاد است؛ دقت کنید از یال e دو بار رفت‌وآمد می‌شود (هشدار قرمز)!',
+      title: '۱. گشت (Walk): $u e v e u k y m w$',
+      caption: 'در گشت تکرار یال و رأس آزاد است؛ دقت کنید از یال $e$ دو بار رفت‌وآمد می‌شود (هشدار قرمز)!',
       activeEdges: ['e', 'k', 'm'],
       edgeColors: { e: 'clay', k: 'gold', m: 'gold' },
       walkSequence: [
@@ -287,8 +291,8 @@ export const WALK_TRAIL_PATH_FIG: GraphSpec = {
       ],
     },
     {
-      title: '۲. گذرگاه (Trail): u e v f u k y m w',
-      caption: 'هیچ یالی تکرار نمی‌شود (از e می‌رود و از f برمی‌گردد)، اما رأس u دو بار دیده می‌شود!',
+      title: '۲. گذرگاه (Trail): $u e v f u k y m w$',
+      caption: 'هیچ یالی تکرار نمی‌شود (از $e$ می‌رود و از $f$ برمی‌گردد)، اما رأس $u$ دو بار دیده می‌شود!',
       activeEdges: ['e', 'f', 'k', 'm'],
       edgeColors: { e: 'gold', f: 'gold', k: 'gold', m: 'gold' },
       walkSequence: [
@@ -300,7 +304,7 @@ export const WALK_TRAIL_PATH_FIG: GraphSpec = {
       ],
     },
     {
-      title: '۳. مسیر (Path): u e v h y m w',
+      title: '۳. مسیر (Path): $u e v h y m w$',
       caption: 'همه‌ی یال‌ها و همه‌ی رئوس متمایزند — هیچ تکراری رخ نمی‌دهد.',
       activeEdges: ['e', 'h', 'm'],
       edgeColors: { e: 'teal', h: 'teal', m: 'teal' },
@@ -344,16 +348,18 @@ export const DISTANCE_FIG_1_8: GraphSpec = {
   steps: [
     {
       title: 'فاصله‌ها و مرکز گراف',
-      caption: 'موج فاصله از v4 و v6 به بقیه‌ی رئوس؛ طولانی‌ترین کوتاه‌ترین مسیر میان v1 و v8 است (قطر = ۵، شعاع = ۳).',
+      caption: 'موج فاصله از $v_4$ و $v_6$ به بقیه‌ی رئوس؛ طولانی‌ترین کوتاه‌ترین مسیر میان $v_1$ و $v_8$ است (قطر $= 5$، شعاع $= 3$).',
       activeNodes: ['v4', 'v6'],
       activeEdges: ['d6'],
+      waveOriginNode: 'v4',
     },
     {
-      title: 'قطر گراف: مسیر v1 تا v8',
-      caption: 'کوتاه‌ترین مسیر از v1 به v8 از ۵ یال می‌گذرد.',
+      title: 'قطر گراف: مسیر $v_1$ تا $v_8$',
+      caption: 'کوتاه‌ترین مسیر از $v_1$ به $v_8$ از ۵ یال می‌گذرد.',
       activeNodes: ['v1', 'v3', 'v4', 'v6', 'v5', 'v8'],
       activeEdges: ['d1', 'd4', 'd6', 'd7', 'd9'],
       edgeColors: { d1: 'clay', d4: 'clay', d6: 'clay', d7: 'clay', d9: 'clay' },
+      pulseEdges: ['d1', 'd4', 'd6', 'd7', 'd9'],
     },
   ],
 };
@@ -361,8 +367,8 @@ export const DISTANCE_FIG_1_8: GraphSpec = {
 // Special Families: K5, Q3, W4, K3,3, Complement G vs Gc
 export const GRAPH_K5: GraphSpec = {
   id: 'family-k5',
-  title: 'گراف کامل K₅',
-  subtitle: 'هر دو رأس مجاورند · ۴-منتظم · ۱۰ یال',
+  title: 'گراف کامل $K_5$',
+  subtitle: 'هر دو رأس مجاورند · $4$-منتظم · ۱۰ یال',
   nodes: circleNodes(['1', '2', '3', '4', '5'], 180, 110, 78, 78, 1.9, 0.2),
   edges: [
     ['1', '2'], ['1', '3'], ['1', '4'], ['1', '5'],
@@ -373,8 +379,8 @@ export const GRAPH_K5: GraphSpec = {
 
 export const GRAPH_Q3: GraphSpec = {
   id: 'family-q3',
-  title: 'گراف ۳-مکعب (Q₃)',
-  subtitle: '۸ رأس با برچسب باینری ۳بیتی، ۳-منتظم، دوبخشی!',
+  title: 'گراف ۳-مکعب ($Q_3$)',
+  subtitle: '۸ رأس با برچسب باینری ۳بیتی، $3$-منتظم، دوبخشی!',
   nodes: [
     { id: '000', label: '000', x2d: 120, y2d: 155, x3d: -1.1, y3d: -1.0, z3d: 1.1, group: 'lapis' },
     { id: '001', label: '001', x2d: 215, y2d: 155, x3d: 1.1, y3d: -1.0, z3d: 1.1, group: 'gold' },
@@ -393,15 +399,15 @@ export const GRAPH_Q3: GraphSpec = {
   steps: [
     {
       title: 'مکعب واقعی در سه‌بعدی',
-      caption: 'دو رأس به هم وصل‌اند اگر و فقط اگر دقیقاً در ۱ بیت اختلاف داشته باشند (دوبخشی: وزن زوج vs فرد).',
+      caption: 'دو رأس به هم وصل‌اند اگر و فقط اگر دقیقاً در ۱ بیت اختلاف داشته باشند (دوبخشی: وزن زوج در برابر فرد).',
     },
   ],
 };
 
 export const GRAPH_K33: GraphSpec = {
   id: 'family-k33',
-  title: 'گراف کامل دوبخشی K₃,₃',
-  subtitle: 'رئوس به دو بخش X (لاجوردی) و Y (طلایی) افراز شده‌اند',
+  title: 'گراف کامل دوبخشی $K_{3,3}$',
+  subtitle: 'رئوس به دو بخش $X$ (لاجوردی) و $Y$ (طلایی) افراز شده‌اند',
   nodes: [
     { id: 'x1', label: 'x1', x2d: 95, y2d: 50, x3d: -1.6, y3d: 0.9, z3d: -1.0, group: 'lapis' },
     { id: 'x2', label: 'x2', x2d: 180, y2d: 50, x3d: 0, y3d: 0.9, z3d: -1.0, group: 'lapis' },
@@ -417,8 +423,8 @@ export const GRAPH_K33: GraphSpec = {
 
 export const GRAPH_W4: GraphSpec = {
   id: 'family-w4',
-  title: 'گراف چرخ W₄ (یا W₅ در برخی منابع)',
-  subtitle: 'دور C₄ به اضافه‌ی یک رأس مرکزیِ متصل به همه‌ی رئوس دور',
+  title: 'گراف چرخ $W_4$ (یا $W_5$ در برخی منابع)',
+  subtitle: 'دور $C_4$ به اضافه‌ی یک رأس مرکزیِ متصل به همه‌ی رئوس دور',
   nodes: [
     { id: 'c', label: 'c', x2d: 180, y2d: 110, x3d: 0, y3d: 1.3, z3d: 0, group: 'gold' },
     { id: '1', label: '1', x2d: 105, y2d: 45, x3d: -1.4, y3d: -0.3, z3d: -1.1 },
@@ -434,7 +440,7 @@ export const GRAPH_W4: GraphSpec = {
 
 export const COMPLEMENT_C5: GraphSpec = {
   id: 'complement-c5',
-  title: 'مکمل گراف G ↔ Gᶜ (گراف خودمکمل C₅)',
+  title: 'مکمل گراف $G \\leftrightarrow G^c$ (گراف خودمکمل $C_5$)',
   subtitle: 'هر یالِ موجود حذف و هر یالِ غایب اضافه می‌شود!',
   nodes: circleNodes(['1', '2', '3', '4', '5'], 180, 110, 78, 78, 1.9, 0.2),
   edges: [
@@ -451,14 +457,15 @@ export const COMPLEMENT_C5: GraphSpec = {
   ],
   steps: [
     {
-      title: '۱. گراف G (پنج‌ضلعی C₅)',
-      caption: 'یال‌های آبی در G هستند و یال‌های نقطه‌چین غایب‌اند.',
+      title: '۱. گراف $G$ (پنج‌ضلعی $C_5$)',
+      caption: 'یال‌های آبی در $G$ هستند و یال‌های نقطه‌چین غایب‌اند.',
       hiddenEdges: ['s1', 's2', 's3', 's4', 's5'],
     },
     {
-      title: '۲. گراف مکمل Gᶜ (پنج‌پر)',
-      caption: 'یال‌های G حذف و یال‌های مکمل ظاهر شدند؛ چون C₅ ≅ C₅ᶜ است، خودمکمل است!',
+      title: '۲. گراف مکمل $G^c$ (پنج‌پر)',
+      caption: 'یال‌های $G$ حذف و یال‌های مکمل ظاهر شدند؛ چون $C_5 \\cong C_5^c$ است، خودمکمل است!',
       hiddenEdges: ['c1', 'c2', 'c3', 'c4', 'c5'],
+      cutFlashEdges: ['c1', 'c2', 'c3', 'c4', 'c5'],
       edgeColors: { s1: 'gold', s2: 'gold', s3: 'gold', s4: 'gold', s5: 'gold' },
     },
   ],
@@ -467,7 +474,7 @@ export const COMPLEMENT_C5: GraphSpec = {
 // Non-Bipartite C5 for puzzle
 export const GRAPH_C5: GraphSpec = {
   id: 'c5-puzzle',
-  title: 'دور فرد C₅ (غیر دوبخشی)',
+  title: 'دور فرد $C_5$ (غیر دوبخشی)',
   nodes: circleNodes(['1', '2', '3', '4', '5'], 180, 110, 76, 76, 1.8, 0.1),
   edges: [
     { id: 'e1', u: '1', v: '2' },
@@ -482,7 +489,7 @@ export const GRAPH_C5: GraphSpec = {
 export const FIG_2_3_CUTS: GraphSpec = {
   id: 'fig-2-3-cuts',
   title: 'شکل ۲-۳ کتاب · یال‌های برشی و رئوس برشی',
-  subtitle: 'یال‌های e4 و e5 برشی‌اند؛ رئوس v2، v3 و v5 رئوس برشی‌اند',
+  subtitle: 'یال‌های $e_4$ و $e_5$ برشی‌اند؛ رئوس $v_2$، $v_3$ و $v_5$ رئوس برشی‌اند',
   nodes: [
     { id: 'v1', label: 'v1', x2d: 55, y2d: 165, x3d: -2.3, y3d: -0.6, z3d: 0.9 },
     { id: 'v2', label: 'v2', x2d: 130, y2d: 165, x3d: -1.1, y3d: -0.6, z3d: 0.9, group: 'clay' },
@@ -506,14 +513,15 @@ export const FIG_2_3_CUTS: GraphSpec = {
   ],
   steps: [
     {
-      title: 'گراف همبند اولیه G',
-      caption: 'یال‌های e4 و e5 روی هیچ دوری قرار ندارند.',
+      title: 'گراف همبند اولیه $G$',
+      caption: 'یال‌های $e_4$ و $e_5$ روی هیچ دوری قرار ندارند.',
       activeEdges: ['e4', 'e5'],
     },
     {
-      title: 'حذف یال برشی e5 ← دو مؤلفه!',
-      caption: 'با قطع‌شدن e5، دو تکه‌ی گراف از هم در فضا جدا می‌شوند.',
+      title: 'حذف یال برشی $e_5$ $\\leftarrow$ دو مؤلفه!',
+      caption: 'با قطع‌شدن $e_5$، دو تکه‌ی گراف از هم در فضا جدا می‌شوند.',
       hiddenEdges: ['e5'],
+      cutFlashEdges: ['e5'],
       splitComponents: {
         v1: [-2.8, -0.6, 0.9],
         v2: [-1.6, -0.6, 0.9],
@@ -556,8 +564,8 @@ export const SPANNING_PUZZLE_GRAPH: GraphSpec = {
 // Ch.2 Ex. 5: City Railway MST (800 km)
 export const CITY_RAIL_MST_GRAPH: GraphSpec = {
   id: 'ch2-ex5-rail',
-  title: 'تمرین ۵ فصل ۲ · کمترین ریل راه‌آهن بین ۱۰ شهر (A..J)',
-  subtitle: 'الگوریتم کروسکال: حداقل متراژ = ۸۰۰ کیلومتر',
+  title: 'تمرین ۵ فصل ۲ · کمترین ریل راه‌آهن بین ۱۰ شهر ($A\\dots J$)',
+  subtitle: 'الگوریتم کروسکال: حداقل متراژ $= 800$ کیلومتر',
   nodes: [
     { id: 'A', label: 'A', x2d: 65, y2d: 45, x3d: -2.4, y3d: 1.0, z3d: -0.9 },
     { id: 'D', label: 'D', x2d: 60, y2d: 115, x3d: -2.4, y3d: 0, z3d: 0 },
@@ -592,8 +600,8 @@ export const CITY_RAIL_MST_GRAPH: GraphSpec = {
       caption: 'برای اتصال ۱۰ شهر با کمترین هزینه باید یک درخت فراگیر کمینه (۹ یال) انتخاب کنیم.',
     },
     {
-      title: '۲. درخت فراگیر کمینه (مجموع = ۸۰۰ کیلومتر)',
-      caption: 'یال‌های سبز (DE=60, AD=75, GJ=77, BF=89, DH=90, BE=95, FG=100, FI=105, BC=109) بدون هیچ دوری انتخاب می‌شوند.',
+      title: '۲. درخت فراگیر کمینه (مجموع $= 800$ کیلومتر)',
+      caption: 'یال‌های سبز ($DE=60, AD=75, GJ=77, BF=89, DH=90, BE=95, FG=100, FI=105, BC=109$) بدون هیچ دوری انتخاب می‌شوند.',
       activeEdges: ['AD', 'DE', 'DH', 'BE', 'BC', 'BF', 'FI', 'FG', 'GJ'],
       hiddenEdges: ['AE', 'EH', 'EI', 'BI', 'CF'],
     },
@@ -603,8 +611,8 @@ export const CITY_RAIL_MST_GRAPH: GraphSpec = {
 // Textbook Ch.2 Ex. 4 graph (for page 13)
 export const CH2_EX4_GRAPH: GraphSpec = {
   id: 'ch2-ex4-deg3',
-  title: 'تمرین ۴ فصل ۲ · شمارش درختان فراگیر با شرط deg(u) = 3',
-  subtitle: 'شامل دو بخش: بخشِ K₅ منهای یک یال + آویزه‌های چپ و راست',
+  title: 'تمرین ۴ فصل ۲ · شمارش درختان فراگیر با شرط $\\deg(u) = 3$',
+  subtitle: 'شامل دو بخش: بخشِ $K_5$ منهای یک یال + آویزه‌های چپ و راست',
   nodes: [
     { id: 'l1', label: 'a', x2d: 35, y2d: 105, x3d: -2.8, y3d: 0, z3d: 0 },
     { id: 'l2', label: 'b', x2d: 72, y2d: 105, x3d: -2.0, y3d: 0, z3d: 0 },
@@ -623,7 +631,6 @@ export const CH2_EX4_GRAPH: GraphSpec = {
     { id: 'x3', u: 'l2', v: 'u', style: 'clay' },
     { id: 'x4', u: 'w', v: 'r1', style: 'clay' },
     { id: 'x5', u: 'r1', v: 'r2', style: 'clay' },
-    // K5 on {u, t, w, p2, p1} minus edge (u, w)? Wait: check pdf_59: u-t, t-w, w-p2, p2-p1, p1-u, plus diagonals: u-p2, t-p1, t-p2, p1-w (and NO u-w!)
     { id: 'c1', u: 'u', v: 't' },
     { id: 'c2', u: 't', v: 'w' },
     { id: 'c3', u: 'w', v: 'p2' },
@@ -637,7 +644,7 @@ export const CH2_EX4_GRAPH: GraphSpec = {
   steps: [
     {
       title: 'ساختار گراف تمرین ۴',
-      caption: 'یال‌های قرمز همه برشی‌اند و حتماً در هر درخت فراگیر حضور دارند؛ پس یال u-b اجباری است و از بین {u-t, u-p1, u-p2} باید دقیقاً ۲ تا انتخاب شود!',
+      caption: 'یال‌های قرمز همه برشی‌اند و حتماً در هر درخت فراگیر حضور دارند؛ پس یال $u-b$ اجباری است و از بین $\\{u-t, u-p_1, u-p_2\\}$ باید دقیقاً ۲ تا انتخاب شود!',
       activeNodes: ['u'],
       activeEdges: ['x1', 'x2', 'x3', 'x4', 'x5'],
     },
@@ -647,8 +654,8 @@ export const CH2_EX4_GRAPH: GraphSpec = {
 // Textbook Fig 2-13: G1..G4 Connectivity Comparison
 export const CONNECTIVITY_G1_G4: GraphSpec = {
   id: 'fig-2-13-g3-g4',
-  title: 'شکل ۲-۱۳ کتاب · مقایسه‌ی همبندی گراف G₄ (۴-همبند)',
-  subtitle: 'نمونه‌ی گراف ۴-همبند از شکل ۲-۱۳ کتاب (κ = ۴)',
+  title: 'شکل ۲-۱۳ کتاب · مقایسه‌ی همبندی گراف $G_4$ ($4$-همبند)',
+  subtitle: 'نمونه‌ی گراف $4$-همبند از شکل ۲-۱۳ کتاب ($\\kappa = 4$)',
   nodes: circleNodes(['1', '2', '3', '4', '5'], 180, 110, 78, 78, 1.9, 0.2),
   edges: [
     ['1', '2'], ['2', '3'], ['3', '4'], ['4', '5'], ['5', '1'],
