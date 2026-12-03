@@ -139,7 +139,7 @@ export function ConnectivityWhitneyLab() {
             setRemovedEdges([]);
           }}
         >
-          حذف رأس (تست <MathTex tex="\kappa" />)
+          <span>حذف رأس (تست <MathTex tex="\kappa" />)</span>
         </button>
         <button
           type="button"
@@ -149,7 +149,7 @@ export function ConnectivityWhitneyLab() {
             setRemovedVertices([]);
           }}
         >
-          حذف یال (تست <MathTex tex="\kappa'" />)
+          <span>حذف یال (تست <MathTex tex="\kappa'" />)</span>
         </button>
         {metrics.tooLarge ? (
           <span className="badge badge-clay" role="status">{BRUTE_FORCE_TOO_LARGE_MESSAGE}</span>

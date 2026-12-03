@@ -86,7 +86,7 @@ export function DegreeCountKirchhoffLab() {
       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
         <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
           <Calculator size={16} color="var(--teal)" />
-          آزمایشگاه اثبات ۴ · شمارش <MathTex tex="T(n, k)" /> و قضیه‌ی ماتریس کیرشهف
+          <span>آزمایشگاه اثبات ۴ · شمارش <MathTex tex="T(n, k)" /> و قضیه‌ی ماتریس کیرشهف</span>
         </strong>
       </div>
 

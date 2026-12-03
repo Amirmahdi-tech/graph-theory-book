@@ -14,6 +14,7 @@ import {
   RotateCcw,
   ArrowUp,
   Type,
+  Search,
   Sun,
   X,
 } from 'lucide-react';
@@ -23,6 +24,8 @@ import { BOOK_PAGES } from '../data/cramData';
 import { toPersianDigits } from '../math/graphAlgorithms';
 import type { BookPersistedState } from '../hooks/useBookState';
 import { RichMathText } from './RichMathText';
+import { CommandPalette, type PaletteAction } from './CommandPalette';
+import { PageOutline } from './PageOutline';
 
 interface BookShellProps {
   state: BookPersistedState;
@@ -60,9 +63,11 @@ export function BookShell({
   const [navHidden, setNavHidden] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [showTop, setShowTop] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [scrollPct, setScrollPct] = useState(0);
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(max-width: 767px)');
+    const mq = window.matchMedia('(max-width: 1023px)');
     let lastY = window.scrollY;
     let raf = 0;
     const onScroll = () => {
@@ -77,6 +82,8 @@ export function BookShell({
         else if (dy < -10) setNavHidden(false);
         if (Math.abs(dy) > 10) lastY = y;
         setShowTop(mq.matches && y > window.innerHeight * 1.5);
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        setScrollPct(max > 40 ? Math.min(100, Math.max(0, (y / max) * 100)) : 0);
       });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -122,6 +129,16 @@ export function BookShell({
   const progressPct = Math.round((state.visitedPages.length / BOOK_PAGES.length) * 100);
   const isBookmarked = state.bookmarks.includes(state.currentPage);
 
+  const paletteActions: PaletteAction[] = [
+    { id: 'theme', label: state.theme === 'dark' ? 'حالت روز' : 'حالت شب', hint: 'ظاهر', run: onToggleTheme },
+    { id: 'view', label: isBookMode ? 'رفتن به نمای مطالعه‌ی سریع' : 'رفتن به نمای کتابی', hint: 'نما', run: onToggleViewMode },
+    { id: 'font', label: 'تغییر اندازه‌ی متن', hint: 'ظاهر', run: onCycleFontScale },
+    { id: 'bookmark', label: isBookmarked ? 'حذف نشانک این صفحه' : 'نشانک‌گذاری این صفحه', hint: 'نشانک', run: () => onToggleBookmark(state.currentPage) },
+    ...(onToggleLiteMode ? [{ id: 'lite', label: state.liteMode ? 'روشن کردن نمای سه‌بعدی' : 'حالت سبک ۲بعدی', hint: 'کارایی', run: onToggleLiteMode }] : []),
+    { id: 'cover', label: 'بستن کتاب و نمایش جلد', hint: 'ناوبری', run: onCloseToCover },
+    { id: 'top', label: 'برگشت به بالای صفحه', hint: 'ناوبری', run: () => window.scrollTo({ top: 0, behavior: 'smooth' }) },
+  ];
+
   const navigateWithFlip = (targetPage: number, alsoVisit?: number) => {
     const dir = targetPage >= state.currentPage ? 'next' : 'prev';
     setFlipDir(dir);
@@ -158,12 +175,30 @@ export function BookShell({
   handleTurnPrevRef.current = handleTurnPrev;
   handleTurnNextRef.current = handleTurnNext;
 
+  // Ctrl/Cmd+K or "/" opens search & jump palette
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      const typing = !!t && (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      } else if (!typing && e.key === '/' && !document.querySelector('.popup-overlay')) {
+        e.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   // Keyboard arrow navigation (RTL: ArrowLeft = Next page/spread, ArrowRight = Prev page/spread)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-      if (document.querySelector('.popup-overlay')) return;
+      if (document.querySelector('.popup-overlay, .palette-overlay')) return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === 'ArrowLeft') {
         handleTurnNextRef.current();
       } else if (e.key === 'ArrowRight') {
@@ -383,6 +418,17 @@ export function BookShell({
             )}
             <button
               type="button"
+              className="icon-btn search-trigger"
+              aria-label="جستجو و پرش سریع"
+              title="جستجو و پرش سریع (Ctrl+K)"
+              onClick={() => setPaletteOpen(true)}
+            >
+              <Search size={17} />
+              <span className="search-trigger-text">جستجو</span>
+              <kbd className="search-trigger-kbd">Ctrl K</kbd>
+            </button>
+            <button
+              type="button"
               className="icon-btn"
               aria-label="تغییر حالت روز و شب"
               title="تغییر حالت روز و شب"
@@ -400,6 +446,7 @@ export function BookShell({
               <Flame size={17} />
             </button>
           </div>
+          <div className="read-progress" aria-hidden="true" style={{ transform: `scaleX(${scrollPct / 100})` }} />
         </header>
 
         <main
@@ -508,7 +555,10 @@ export function BookShell({
               {renderPage(state.currentPage)}
             </div>
           ) : (
-            renderPage(state.currentPage)
+            <>
+              {renderPage(state.currentPage)}
+              <PageOutline pageId={state.currentPage} />
+            </>
           )}
         </main>
 
@@ -535,6 +585,18 @@ export function BookShell({
           <div className="tools-sheet-grip" aria-hidden="true" />
           <div className="tools-sheet-title">ابزارهای سریع</div>
           <div className="tools-grid">
+            <button
+              type="button"
+              className="tool-tile"
+              tabIndex={toolsOpen ? 0 : -1}
+              onClick={() => {
+                setToolsOpen(false);
+                setPaletteOpen(true);
+              }}
+            >
+              <Search size={20} />
+              <span>جستجو و بخش‌ها</span>
+            </button>
             <button type="button" className={`tool-tile ${isBookmarked ? 'active' : ''}`} tabIndex={toolsOpen ? 0 : -1} onClick={() => onToggleBookmark(state.currentPage)}>
               <Bookmark size={20} fill={isBookmarked ? 'currentColor' : 'none'} />
               <span>{isBookmarked ? 'حذف نشانک' : 'نشانک این صفحه'}</span>
@@ -649,6 +711,13 @@ export function BookShell({
           </button>
         </footer>
       </div>
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        currentPage={state.currentPage}
+        onGoToPage={(id) => navigateWithFlip(id, isSpreadDesktop ? spreadPartner(id) : undefined)}
+        actions={paletteActions}
+      />
     </div>
   );
 }

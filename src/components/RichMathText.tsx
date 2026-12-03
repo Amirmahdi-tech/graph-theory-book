@@ -31,7 +31,10 @@ export function RichMathText({ text, className }: RichMathTextProps) {
     return <Fragment key={idx}>{part}</Fragment>;
   });
 
-  return className ? <span className={className}>{content}</span> : <>{content}</>;
+  // Always wrap mixed text+math in one inline box: inside flex/grid parents (titles, badges,
+  // buttons) bare fragments would otherwise each become a separate flex item and split the
+  // sentence into columns.
+  return <span className={className ? `rich-math ${className}` : 'rich-math'}>{content}</span>;
 }
 
 /**
