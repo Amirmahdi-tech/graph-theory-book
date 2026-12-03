@@ -67,7 +67,13 @@ function MiniSvg({ nodes, edges, highlightId }: { nodes: GraphNode[]; edges: Gra
         if (!u || !v) return null;
         if (u.id === v.id) {
           return (
-            <circle key={e.id} cx={u.x2d} cy={u.y2d - 20} r={14} fill="none" stroke="var(--clay)" strokeWidth={2.2} />
+            <path
+              key={e.id}
+              d={`M ${u.x2d} ${u.y2d} C ${u.x2d - 22} ${u.y2d - 42}, ${u.x2d + 22} ${u.y2d - 42}, ${u.x2d} ${u.y2d}`}
+              fill="none"
+              stroke="var(--clay)"
+              strokeWidth={2.2}
+            />
           );
         }
         const key = u.id < v.id ? `${u.id}|${v.id}` : `${v.id}|${u.id}`;

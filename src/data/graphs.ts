@@ -105,86 +105,87 @@ export const LECTURE01_MULTIGRAPH: GraphSpec = {
   ],
 };
 
-// 3. Lecture 03 Fig 1: Isomorphic but non-equal graphs G and H
+// 3. Lecture 03 Fig 1 (Textbook Fig 1-3): Bowtie graphs — Non-identical (G ≠ H) yet Isomorphic (G ≅ H)
 export const ISO_G: GraphSpec = {
   id: 'iso-g',
-  title: 'گراف $G$ (جزوه‌ی ۳ شکل ۱)',
-  subtitle: '$u$ با $w$ مجاور است',
+  title: 'گراف $G$ (شکل ۱ جزوه‌ی ۳ · شکل ۱-۳ کتاب)',
+  subtitle: 'شکل پاپیونی با مرکز $w$: رأس $u$ به $w$ متصل است (دو مثلث با رأس مشترک $w$)',
   nodes: [
-    { id: 'u', label: 'u', x2d: 100, y2d: 55, x3d: -1.3, y3d: 0.8, z3d: -0.8, group: 'lapis' },
-    { id: 'v', label: 'v', x2d: 260, y2d: 55, x3d: 1.3, y3d: 0.8, z3d: -0.8, group: 'teal' },
-    { id: 'w', label: 'w', x2d: 260, y2d: 165, x3d: 1.3, y3d: -0.6, z3d: 0.8, group: 'gold' },
-    { id: 'x', label: 'x', x2d: 100, y2d: 165, x3d: -1.3, y3d: -0.6, z3d: 0.8, group: 'clay' },
-    { id: 'z', label: 'z', x2d: 180, y2d: 110, x3d: 0, y3d: 0.4, z3d: 0, group: 'lapis' },
+    { id: 'z', label: 'z', x2d: 85, y2d: 48, x3d: -1.8, y3d: 0.9, z3d: -0.7, group: 'lapis' },
+    { id: 'u', label: 'u', x2d: 85, y2d: 172, x3d: -1.8, y3d: -0.7, z3d: 0.7, group: 'teal' },
+    { id: 'w', label: 'w', x2d: 180, y2d: 110, x3d: 0, y3d: 0.15, z3d: 0, group: 'gold' },
+    { id: 'x', label: 'x', x2d: 275, y2d: 48, x3d: 1.8, y3d: 0.9, z3d: -0.7, group: 'clay' },
+    { id: 'v', label: 'v', x2d: 275, y2d: 172, x3d: 1.8, y3d: -0.7, z3d: 0.7, group: 'lapis' },
   ],
   edges: [
-    { id: 'a', u: 'u', v: 'v' },
-    { id: 'b', u: 'v', v: 'w' },
-    { id: 'c', u: 'w', v: 'x' },
-    { id: 'd', u: 'x', v: 'u' },
-    { id: 'e', u: 'u', v: 'w', style: 'gold' },
-    { id: 'f', u: 'z', v: 'v' },
-    { id: 'g', u: 'z', v: 'x' },
+    { id: 'zu', u: 'z', v: 'u' },
+    { id: 'zw', u: 'z', v: 'w' },
+    { id: 'uw', u: 'u', v: 'w', style: 'gold' },
+    { id: 'xv', u: 'x', v: 'v' },
+    { id: 'xw', u: 'x', v: 'w' },
+    { id: 'vw', u: 'v', v: 'w' },
   ],
   steps: [
     {
-      title: 'گراف $G$ با یال قطری $uw$',
-      caption: 'رأس $u$ در $G$ با $w$ مجاور است (درجه‌ی ۳).',
-      activeEdges: ['e'],
+      title: 'گراف $G$ با رأس مرکزی $w$ ($u$ و $w$ مجاورند)',
+      caption: 'در گراف $G$، رأس $w$ درجه‌ی ۴ دارد (مرکز پاپیون) و یال $uw$ موجود است.',
+      activeNodes: ['u', 'w'],
+      activeEdges: ['uw'],
+      nodeBadges: { w: 'مرکز (deg=4)', x: 'گوشه (deg=2)' },
     },
     {
-      title: 'تبدیل ریخت (Morph) به ساختار $H$',
-      caption: 'اگر جای برچسب‌ها جابه‌جا شود، ساختار دقیقاً یکسان می‌ماند.',
+      title: 'تبدیل ریخت (Morph) با جابه‌جایی $w \\leftrightarrow x$',
+      caption: 'با نگاشت $f(w)=x$ و $f(x)=w$ و ثابت‌نگه‌داشتن $u, v, z$، ساختار عیناً به گراف $H$ تبدیل می‌شود!',
       morphPositions: {
-        u: [1.3, 0.8, -0.8],
-        v: [-1.3, 0.8, -0.8],
-        w: [-1.3, -0.6, 0.8],
-        x: [1.3, -0.6, 0.8],
-        z: [0, 0.4, 0],
+        w: [1.8, 0.9, -0.7],
+        x: [0, 0.15, 0],
       },
+      activeNodes: ['w', 'x'],
+      nodeBadges: { w: 'جا به گوشه', x: 'جا به مرکز' },
     },
   ],
 };
 
 export const ISO_H: GraphSpec = {
   id: 'iso-h',
-  title: 'گراف $H$ (ناهمسان با $G$ ولی یک‌ریخت)',
-  subtitle: 'رأس‌ها همانند، اما $u$ با $w$ مجاور نیست!',
+  title: 'گراف $H$ (ناهمسان با $G$ ولی یک‌ریخت: $G \\neq H$ و $G \\cong H$)',
+  subtitle: 'همان ۵ رأس $\\{u,v,w,x,z\\}$ اما با مرکزیت $x$؛ اینجا $u$ و $w$ دیگر مجاور نیستند!',
   nodes: [
-    { id: 'u', label: 'u', x2d: 100, y2d: 55, x3d: -1.3, y3d: 0.8, z3d: -0.8, group: 'clay' },
-    { id: 'v', label: 'v', x2d: 260, y2d: 55, x3d: 1.3, y3d: 0.8, z3d: -0.8, group: 'lapis' },
-    { id: 'w', label: 'w', x2d: 180, y2d: 110, x3d: 0, y3d: 0.4, z3d: 0, group: 'teal' },
-    { id: 'z', label: 'z', x2d: 260, y2d: 165, x3d: 1.3, y3d: -0.6, z3d: 0.8, group: 'gold' },
-    { id: 'x', label: 'x', x2d: 100, y2d: 165, x3d: -1.3, y3d: -0.6, z3d: 0.8, group: 'lapis' },
+    { id: 'z', label: 'z', x2d: 85, y2d: 48, x3d: -1.8, y3d: 0.9, z3d: -0.7, group: 'lapis' },
+    { id: 'u', label: 'u', x2d: 85, y2d: 172, x3d: -1.8, y3d: -0.7, z3d: 0.7, group: 'teal' },
+    { id: 'x', label: 'x', x2d: 180, y2d: 110, x3d: 0, y3d: 0.15, z3d: 0, group: 'gold' },
+    { id: 'w', label: 'w', x2d: 275, y2d: 48, x3d: 1.8, y3d: 0.9, z3d: -0.7, group: 'clay' },
+    { id: 'v', label: 'v', x2d: 275, y2d: 172, x3d: 1.8, y3d: -0.7, z3d: 0.7, group: 'lapis' },
   ],
   edges: [
-    { id: 'h1', u: 'u', v: 'v' },
-    { id: 'h2', u: 'v', v: 'z' },
-    { id: 'h3', u: 'z', v: 'x' },
-    { id: 'h4', u: 'x', v: 'u' },
-    { id: 'h5', u: 'v', v: 'x', style: 'gold' },
-    { id: 'h6', u: 'w', v: 'u' },
-    { id: 'h7', u: 'w', v: 'z' },
+    { id: 'h1', u: 'z', v: 'u' },
+    { id: 'h2', u: 'z', v: 'x' },
+    { id: 'h3', u: 'u', v: 'x', style: 'teal' },
+    { id: 'h4', u: 'w', v: 'v' },
+    { id: 'h5', u: 'w', v: 'x' },
+    { id: 'h6', u: 'v', v: 'x' },
   ],
   steps: [
     {
-      title: 'گراف $H$: ساختار یکسان با نام‌گذاری متفاوت',
-      caption: 'در $H$ دیگر $uw$ یال نیست (پس $G \\neq H$)، اما با نگاشت $f$، $G \\cong H$ برقرار است.',
-      activeEdges: ['h5'],
+      title: 'گراف $H$: ساختار پاپیونی با مرکزیت $x$ ($uw \\notin E(H)$)',
+      caption: 'در $H$ بین $u$ و $w$ هیچ یالی نیست پس $\\psi_G \\neq \\psi_H$ (ناهمسان: $G \\neq H$)؛ اما شکل هندسی یکسان است ($G \\cong H$).',
+      activeNodes: ['u', 'w', 'x'],
+      activeEdges: ['h3', 'h5'],
+      nodeBadges: { x: 'مرکز (deg=4)', w: 'گوشه (deg=2)' },
     },
   ],
 };
 
-// Lecture 03 Fig 2: Matrix Graph H (4 vertices, 8 edges including e8 loop on v4)
+// Lecture 03 Fig 2: Matrix Graph H (v3, v4 on top; v1, v2 on bottom; 3 parallel edges v1-v4 and loop e8 on v4)
 export const MATRIX_GRAPH_H: GraphSpec = {
   id: 'lec03-matrix-h',
   title: 'شکل ۲ جزوه‌ی ۳ · گراف $H$ برای ماتریس مجاورت و وقوع',
-  subtitle: '۴ رأس، ۳ یال موازی بین $v_1$ و $v_4$، و طوقه‌ی $e_8$ روی $v_4$',
+  subtitle: '۴ رأس ($v_1,v_2$ پایین و $v_3,v_4$ بالا)، ۳ یال موازی بین $v_1$ و $v_4$، و طوقه‌ی $e_8$ روی $v_4$',
   nodes: [
-    { id: 'v1', label: 'v1', x2d: 105, y2d: 55, x3d: -1.4, y3d: 0.9, z3d: -0.7, group: 'lapis' },
-    { id: 'v2', label: 'v2', x2d: 255, y2d: 55, x3d: 1.4, y3d: 0.9, z3d: -0.7, group: 'teal' },
-    { id: 'v3', label: 'v3', x2d: 105, y2d: 165, x3d: -1.4, y3d: -0.6, z3d: 0.8, group: 'gold' },
-    { id: 'v4', label: 'v4', x2d: 255, y2d: 165, x3d: 1.4, y3d: -0.6, z3d: 0.8, group: 'clay' },
+    { id: 'v1', label: 'v1', x2d: 105, y2d: 165, x3d: -1.4, y3d: -0.6, z3d: 0.8, group: 'lapis' },
+    { id: 'v2', label: 'v2', x2d: 255, y2d: 165, x3d: 1.4, y3d: -0.6, z3d: 0.8, group: 'teal' },
+    { id: 'v3', label: 'v3', x2d: 105, y2d: 55, x3d: -1.4, y3d: 0.9, z3d: -0.7, group: 'gold' },
+    { id: 'v4', label: 'v4', x2d: 255, y2d: 55, x3d: 1.4, y3d: 0.9, z3d: -0.7, group: 'clay' },
   ],
   edges: [
     { id: 'e1', u: 'v3', v: 'v4', label: 'e1' },
@@ -194,7 +195,7 @@ export const MATRIX_GRAPH_H: GraphSpec = {
     { id: 'e5', u: 'v1', v: 'v2', label: 'e5' },
     { id: 'e6', u: 'v1', v: 'v3', label: 'e6' },
     { id: 'e7', u: 'v2', v: 'v4', label: 'e7' },
-    { id: 'e8', u: 'v4', v: 'v4', label: 'e8', isLoop: true, loopAngle: 0.6, style: 'clay' },
+    { id: 'e8', u: 'v4', v: 'v4', label: 'e8', isLoop: true, loopAngle: -0.45, style: 'clay' },
   ],
 };
 
@@ -318,17 +319,17 @@ export const WALK_TRAIL_PATH_FIG: GraphSpec = {
   ],
 };
 
-// Textbook Fig 1-8: Distance, Eccentricity, Radius, Diameter
+// Textbook Fig 1-8 (Lecture 02 Fig 4): Distance, Eccentricity, Radius=2, Diameter=4
 export const DISTANCE_FIG_1_8: GraphSpec = {
   id: 'fig-1-8-distance',
-  title: 'شکل ۱-۸ کتاب · فاصله، خروج از مرکز، شعاع و قطر',
-  subtitle: 'بررسی کوتاه‌ترین مسیرها از رأس مرکزی',
+  title: 'شکل ۱-۸ کتاب (شکل ۴ جزوه‌ی ۲) · فاصله، خروج از مرکز، شعاع و قطر',
+  subtitle: 'بررسی کوتاه‌ترین مسیرها از رأس مرکزی $v_4$ ($\\operatorname{rad}=2,\\;\\operatorname{diam}=4$)',
   nodes: [
     { id: 'v1', label: 'v1', x2d: 36, y2d: 110, x3d: -2.8, y3d: 0, z3d: 0 },
     { id: 'v3', label: 'v3', x2d: 92, y2d: 50, x3d: -1.7, y3d: 0.9, z3d: -0.7 },
     { id: 'v2', label: 'v2', x2d: 92, y2d: 170, x3d: -1.7, y3d: -0.6, z3d: 0.7 },
     { id: 'v4', label: 'v4', x2d: 148, y2d: 110, x3d: -0.5, y3d: 0.2, z3d: 0, group: 'gold' },
-    { id: 'v6', label: 'v6', x2d: 212, y2d: 110, x3d: 0.5, y3d: 0.2, z3d: 0, group: 'gold' },
+    { id: 'v6', label: 'v6', x2d: 212, y2d: 110, x3d: 0.5, y3d: 0.2, z3d: 0, group: 'teal' },
     { id: 'v5', label: 'v5', x2d: 268, y2d: 50, x3d: 1.7, y3d: 0.9, z3d: -0.7 },
     { id: 'v7', label: 'v7', x2d: 268, y2d: 170, x3d: 1.7, y3d: -0.6, z3d: 0.7 },
     { id: 'v8', label: 'v8', x2d: 324, y2d: 110, x3d: 2.8, y3d: 0, z3d: 0 },
@@ -344,22 +345,24 @@ export const DISTANCE_FIG_1_8: GraphSpec = {
     { id: 'd8', u: 'v6', v: 'v7' },
     { id: 'd9', u: 'v5', v: 'v8' },
     { id: 'd10', u: 'v7', v: 'v8' },
+    { id: 'd11', u: 'v6', v: 'v8', style: 'teal' },
   ],
   steps: [
     {
-      title: 'فاصله‌ها و مرکز گراف',
-      caption: 'موج فاصله از $v_4$ و $v_6$ به بقیه‌ی رئوس؛ طولانی‌ترین کوتاه‌ترین مسیر میان $v_1$ و $v_8$ است (قطر $= 5$، شعاع $= 3$).',
-      activeNodes: ['v4', 'v6'],
-      activeEdges: ['d6'],
+      title: 'مرکز گراف ($\\varepsilon(v_4)=2$) و شعاع $= 2$',
+      caption: 'رأس $v_4$ حداکثر به فاصله‌ی ۲ به همه‌ی رئوس می‌رسد ($d(v_4,v_8)=2$ از مسیر $v_4 - v_6 - v_8$)؛ پس $\\operatorname{rad}(G) = 2$.',
+      activeNodes: ['v4'],
+      activeEdges: ['d6', 'd11'],
       waveOriginNode: 'v4',
+      nodeBadges: { v4: 'مرکز (ε=2)', v6: 'ε=3', v1: 'ε=4', v8: 'ε=4' },
     },
     {
-      title: 'قطر گراف: مسیر $v_1$ تا $v_8$',
-      caption: 'کوتاه‌ترین مسیر از $v_1$ به $v_8$ از ۵ یال می‌گذرد.',
-      activeNodes: ['v1', 'v3', 'v4', 'v6', 'v5', 'v8'],
-      activeEdges: ['d1', 'd4', 'd6', 'd7', 'd9'],
-      edgeColors: { d1: 'clay', d4: 'clay', d6: 'clay', d7: 'clay', d9: 'clay' },
-      pulseEdges: ['d1', 'd4', 'd6', 'd7', 'd9'],
+      title: 'قطر گراف: مسیر $v_1$ تا $v_8$ به طول ۴',
+      caption: 'کوتاه‌ترین مسیر از $v_1$ به $v_8$ از ۴ یال می‌گذرد ($v_1 - v_3 - v_4 - v_6 - v_8$)؛ پس $\\operatorname{diam}(G) = 4$.',
+      activeNodes: ['v1', 'v3', 'v4', 'v6', 'v8'],
+      activeEdges: ['d1', 'd4', 'd6', 'd11'],
+      edgeColors: { d1: 'clay', d4: 'clay', d6: 'clay', d11: 'clay' },
+      pulseEdges: ['d1', 'd4', 'd6', 'd11'],
     },
   ],
 };
@@ -608,19 +611,19 @@ export const CITY_RAIL_MST_GRAPH: GraphSpec = {
   ],
 };
 
-// Textbook Ch.2 Ex. 4 graph (for page 13)
+// Textbook Ch.2 Ex. 4 graph (for page 13): central K5 + 5 bridge pendant edges => T(5, 2) = 48
 export const CH2_EX4_GRAPH: GraphSpec = {
   id: 'ch2-ex4-deg3',
   title: 'تمرین ۴ فصل ۲ · شمارش درختان فراگیر با شرط $\\deg(u) = 3$',
-  subtitle: 'شامل دو بخش: بخشِ $K_5$ منهای یک یال + آویزه‌های چپ و راست',
+  subtitle: 'بخش میانی یک گراف کامل $K_5$ است + آویزه‌های چپ و راست (۵ یال برشی)',
   nodes: [
     { id: 'l1', label: 'a', x2d: 35, y2d: 105, x3d: -2.8, y3d: 0, z3d: 0 },
     { id: 'l2', label: 'b', x2d: 72, y2d: 105, x3d: -2.0, y3d: 0, z3d: 0 },
     { id: 'l3', label: 'c', x2d: 72, y2d: 165, x3d: -2.0, y3d: -1.0, z3d: 0.4 },
     { id: 'u', label: 'u', x2d: 120, y2d: 105, x3d: -1.0, y3d: 0.2, z3d: 0, group: 'gold' },
     { id: 't', label: 't', x2d: 175, y2d: 40, x3d: 0, y3d: 1.2, z3d: -0.6 },
-    { id: 'p1', label: 'p1', x2d: 140, y2d: 175, x3d: -0.6, y3d: -0.9, z3d: 0.8 },
-    { id: 'p2', label: 'p2', x2d: 210, y2d: 175, x3d: 0.6, y3d: -0.9, z3d: 0.8 },
+    { id: 'p1', label: 'p1', x2d: 145, y2d: 175, x3d: -0.6, y3d: -0.9, z3d: 0.8 },
+    { id: 'p2', label: 'p2', x2d: 205, y2d: 175, x3d: 0.6, y3d: -0.9, z3d: 0.8 },
     { id: 'w', label: 'w', x2d: 230, y2d: 105, x3d: 1.0, y3d: 0.2, z3d: 0 },
     { id: 'r1', label: 'r1', x2d: 280, y2d: 105, x3d: 2.0, y3d: 0, z3d: 0 },
     { id: 'r2', label: 'r2', x2d: 325, y2d: 105, x3d: 2.8, y3d: 0, z3d: 0 },
@@ -640,13 +643,15 @@ export const CH2_EX4_GRAPH: GraphSpec = {
     { id: 'c7', u: 't', v: 'p1' },
     { id: 'c8', u: 't', v: 'p2' },
     { id: 'c9', u: 'p1', v: 'w' },
+    { id: 'c10', u: 'u', v: 'w' },
   ],
   steps: [
     {
-      title: 'ساختار گراف تمرین ۴',
-      caption: 'یال‌های قرمز همه برشی‌اند و حتماً در هر درخت فراگیر حضور دارند؛ پس یال $u-b$ اجباری است و از بین $\\{u-t, u-p_1, u-p_2\\}$ باید دقیقاً ۲ تا انتخاب شود!',
+      title: 'ساختار گراف تمرین ۴ ($K_5$ میانی + ۵ یال برشی)',
+      caption: 'یال‌های قرمز همگی برشی و اجباری‌اند؛ پس یال $u-b$ یک واحد از درجه‌ی $u$ را مصرف می‌کند و درونِ بخشِ مرکزی ($K_5$) رأس $u$ باید درجه‌ی $3 - 1 = 2$ داشته باشد: $T(5, 2) = 48$.',
       activeNodes: ['u'],
       activeEdges: ['x1', 'x2', 'x3', 'x4', 'x5'],
+      nodeBadges: { u: '1 (برشی) + 2 (در K5) = 3' },
     },
   ],
 };
@@ -962,99 +967,84 @@ export const LEC09_FIG6_HW: GraphSpec = {
   ],
 };
 
-// همبندی گراف‌ها.pdf Fig 1: G1, G2, G3, G4
+// همبندی گراف‌ها.pdf Fig 1 (Textbook Fig 2-13): Exact 4 five-vertex graphs G1, G2, G3, G4
+const CONN_5_LAYOUT = [
+  { id: '1', label: '1', x2d: 88, y2d: 52, x3d: -1.6, y3d: 0.9, z3d: -0.7, group: 'lapis' as const },
+  { id: '2', label: '2', x2d: 88, y2d: 170, x3d: -1.6, y3d: -0.7, z3d: 0.7, group: 'lapis' as const },
+  { id: 'c', label: 'c', x2d: 180, y2d: 111, x3d: 0, y3d: 0.15, z3d: 0, group: 'clay' as const },
+  { id: '3', label: '3', x2d: 272, y2d: 52, x3d: 1.6, y3d: 0.9, z3d: -0.7, group: 'teal' as const },
+  { id: '4', label: '4', x2d: 272, y2d: 170, x3d: 1.6, y3d: -0.7, z3d: 0.7, group: 'teal' as const },
+];
+
 export const CONN_FIG1_G1: GraphSpec = {
   id: 'conn-fig1-g1',
-  title: 'شکل ۱ همبندی · گراف $G_1$ ($\\kappa = 1, \\; \\kappa\' = 2, \\; \\delta = 2$)',
-  subtitle: 'دو مثلث با یک رأس مشترک $c$: حذف رأس $c$ گراف را قطع می‌کند، پس $1$-همبند است',
-  nodes: [
-    { id: 'a', label: 'a', x2d: 75, y2d: 60, x3d: -1.8, y3d: 0.9, z3d: -0.3 },
-    { id: 'b', label: 'b', x2d: 75, y2d: 165, x3d: -1.8, y3d: -0.9, z3d: 0.3 },
-    { id: 'c', label: 'c', x2d: 180, y2d: 112, x3d: 0, y3d: 0, z3d: 0, group: 'clay' },
-    { id: 'd', label: 'd', x2d: 285, y2d: 60, x3d: 1.8, y3d: 0.9, z3d: -0.3 },
-    { id: 'e', label: 'e', x2d: 285, y2d: 165, x3d: 1.8, y3d: -0.9, z3d: 0.3 },
-  ],
+  title: 'شکل ۱ همبندی · گراف $G_1$ ($\\kappa = 1, \\; \\kappa\' = 1, \\; \\delta = 1$)',
+  subtitle: 'درخت ۵رأسیِ شکل کتاب/جزوه: با حذف رأس برشی $c$ (یا یال‌هایش) گراف ناهمبند می‌شود',
+  nodes: CONN_5_LAYOUT,
   edges: [
-    { id: 'ab', u: 'a', v: 'b' },
-    { id: 'ac', u: 'a', v: 'c' },
-    { id: 'bc', u: 'b', v: 'c' },
-    { id: 'cd', u: 'c', v: 'd' },
-    { id: 'ce', u: 'c', v: 'e' },
-    { id: 'de', u: 'd', v: 'e' },
+    { id: 'g1_12', u: '1', v: '2' },
+    { id: 'g1_2c', u: '2', v: 'c', style: 'clay' },
+    { id: 'g1_c3', u: 'c', v: '3', style: 'clay' },
+    { id: 'g1_c4', u: 'c', v: '4', style: 'clay' },
   ],
   steps: [
     {
-      title: 'حذف رأس برشی $c$ ($\\kappa = 1$ ولی هیچ یال برشی ندارد!)',
-      caption: 'اینجا $\\kappa(G_1) = 1 < \\kappa\'(G_1) = 2 = \\delta(G_1)$؛ مثالی زیبا از نامساوی اکیدِ ویتنی!',
+      title: 'حذف رأس برشی $c$ (یا هر یالِ آن): $\\kappa = \\kappa\' = \\delta = 1$',
+      caption: 'چون $G_1$ درخت است هر ۴ یال برشی‌اند ($\\kappa\'=1$) و حذف رأس $c$ (یا رأس $2$) گراف را ناهمبند می‌کند ($\\kappa=1$).',
       hiddenNodes: ['c'],
-      hiddenEdges: ['ac', 'bc', 'cd', 'ce'],
+      hiddenEdges: ['g1_2c', 'g1_c3', 'g1_c4'],
       cutFlashNodes: ['c'],
-      nodeBadges: { a: 'مؤلفه ۱', d: 'مؤلفه ۲' },
+      nodeBadges: { 1: 'مؤلفه ۱', 3: 'مؤلفه ۲', 4: 'مؤلفه ۳' },
     },
   ],
 };
 
 export const CONN_FIG1_G2: GraphSpec = {
   id: 'conn-fig1-g2',
-  title: 'شکل ۱ همبندی · گراف $G_2$ ($\\kappa = 1, \\; \\kappa\' = 1, \\; \\delta = 2$)',
-  subtitle: 'دو مثلث متصل به هم با یک یال برشی $e = cd$',
-  nodes: [
-    { id: 'a', label: 'a', x2d: 55, y2d: 60, x3d: -2.2, y3d: 0.9, z3d: -0.3 },
-    { id: 'b', label: 'b', x2d: 55, y2d: 165, x3d: -2.2, y3d: -0.9, z3d: 0.3 },
-    { id: 'c', label: 'c', x2d: 135, y2d: 112, x3d: -0.7, y3d: 0, z3d: 0, group: 'gold' },
-    { id: 'd', label: 'd', x2d: 225, y2d: 112, x3d: 0.7, y3d: 0, z3d: 0, group: 'gold' },
-    { id: 'e', label: 'e', x2d: 305, y2d: 60, x3d: 2.2, y3d: 0.9, z3d: -0.3 },
-    { id: 'f', label: 'f', x2d: 305, y2d: 165, x3d: 2.2, y3d: -0.9, z3d: 0.3 },
-  ],
+  title: 'شکل ۱ همبندی · گراف $G_2$ ($\\kappa = 1, \\; \\kappa\' = 2, \\; \\delta = 2$)',
+  subtitle: 'پاپیون (دو مثلث متصل در رأس مشترک $c$): رأس برشی دارد ولی هیچ یال برشی ندارد!',
+  nodes: CONN_5_LAYOUT,
   edges: [
-    { id: 'ab', u: 'a', v: 'b' },
-    { id: 'ac', u: 'a', v: 'c' },
-    { id: 'bc', u: 'b', v: 'c' },
-    { id: 'cd', u: 'c', v: 'd', label: 'برشی', style: 'clay' },
-    { id: 'de', u: 'd', v: 'e' },
-    { id: 'df', u: 'd', v: 'f' },
-    { id: 'ef', u: 'e', v: 'f' },
+    { id: 'g2_12', u: '1', v: '2' },
+    { id: 'g2_1c', u: '1', v: 'c' },
+    { id: 'g2_2c', u: '2', v: 'c' },
+    { id: 'g2_c3', u: 'c', v: '3' },
+    { id: 'g2_c4', u: 'c', v: '4' },
+    { id: 'g2_34', u: '3', v: '4' },
   ],
   steps: [
     {
-      title: 'حذف یال برشی $cd$ ($\\kappa = \\kappa\' = 1 < \\delta = 2$)',
-      caption: 'یال $cd$ گراف را دوپاره می‌کند (پس $\\kappa\'=1$) و هر دو رأس $c, d$ نیز رأس برشی‌اند ($\\kappa=1$).',
-      hiddenEdges: ['cd'],
-      cutFlashEdges: ['cd'],
-      splitComponents: { a: [-2.6, 0.9, -0.3], b: [-2.6, -0.9, 0.3], c: [-1.1, 0, 0], d: [1.1, 0, 0], e: [2.6, 0.9, -0.3], f: [2.6, -0.9, 0.3] },
+      title: 'نامساوی اکید ویتنی: $\\kappa(G_2) = 1 < \\kappa\'(G_2) = 2 = \\delta(G_2)$',
+      caption: 'با حذف تنها رأس $c$ گراف دوپاره می‌شود ($\\kappa=1$)؛ اما هر یال روی یک مثلث است پس حداقل ۲ یال برای برش لازم است ($\\kappa\'=2$).',
+      hiddenNodes: ['c'],
+      hiddenEdges: ['g2_1c', 'g2_2c', 'g2_c3', 'g2_c4'],
+      cutFlashNodes: ['c'],
+      nodeBadges: { 1: 'مثلث چپ', 3: 'مثلث راست' },
     },
   ],
 };
 
 export const CONN_FIG1_G3: GraphSpec = {
   id: 'conn-fig1-g3',
-  title: 'شکل ۱ همبندی · گراف $G_3$ ($3$-همبند: $\\kappa = \\kappa\' = \\delta = 3$)',
-  subtitle: 'منشور مثلثی ۶رأسی: نه با حذف ۱ رأس و نه با حذف ۲ رأس ناهمبند نمی‌شود',
-  nodes: [
-    { id: '1', label: '1', x2d: 95, y2d: 45, x3d: -1.4, y3d: 1.1, z3d: 0.7, group: 'lapis' },
-    { id: '2', label: '2', x2d: 55, y2d: 165, x3d: -1.8, y3d: -0.8, z3d: -0.7, group: 'lapis' },
-    { id: '3', label: '3', x2d: 145, y2d: 165, x3d: -0.8, y3d: -0.8, z3d: 0.9, group: 'lapis' },
-    { id: '4', label: '4', x2d: 265, y2d: 45, x3d: 1.4, y3d: 1.1, z3d: 0.7, group: 'teal' },
-    { id: '5', label: '5', x2d: 215, y2d: 165, x3d: 0.8, y3d: -0.8, z3d: -0.7, group: 'teal' },
-    { id: '6', label: '6', x2d: 305, y2d: 165, x3d: 1.8, y3d: -0.8, z3d: 0.9, group: 'teal' },
-  ],
+  title: 'شکل ۱ همبندی · گراف $G_3 = W_4$ ($3$-همبند: $\\kappa = \\kappa\' = \\delta = 3$)',
+  subtitle: 'چرخ ۴پره‌ای روی ۵ رأس: با حذف ۱ یا ۲ رأس ناهمبند نمی‌شود (برش مینیمم $۳$تایی)',
+  nodes: CONN_5_LAYOUT.map((n) => (n.id === 'c' ? { ...n, y3d: 1.05, group: 'gold' as const } : n)),
   edges: [
-    { id: 'l12', u: '1', v: '2' },
-    { id: 'l23', u: '2', v: '3' },
-    { id: 'l31', u: '3', v: '1' },
-    { id: 'r45', u: '4', v: '5' },
-    { id: 'r56', u: '5', v: '6' },
-    { id: 'r64', u: '6', v: '4' },
-    { id: 'm14', u: '1', v: '4', style: 'gold' },
-    { id: 'm25', u: '2', v: '5', style: 'gold' },
-    { id: 'm36', u: '3', v: '6', style: 'gold' },
+    { id: 'g3_12', u: '1', v: '2' },
+    { id: 'g3_24', u: '2', v: '4' },
+    { id: 'g3_43', u: '4', v: '3' },
+    { id: 'g3_31', u: '3', v: '1' },
+    { id: 'g3_c1', u: 'c', v: '1', style: 'gold' },
+    { id: 'g3_c2', u: 'c', v: '2', style: 'gold' },
+    { id: 'g3_c3', u: 'c', v: '3', style: 'gold' },
+    { id: 'g3_c4', u: 'c', v: '4', style: 'gold' },
   ],
   steps: [
     {
-      title: '۳ مسیر مجزای درونی و برش کمینه‌ی ۳تایی',
-      caption: 'با حذف ۱ یا ۲ رأس گراف همبند می‌ماند؛ اما با حذف مجموعه‌ی ۳رأسی $\\{1, 5, 6\\}$ یا ۳ یال طلایی گراف قطع می‌شود؛ پس $\\kappa = \\kappa\' = 3$.',
-      activeEdges: ['m14', 'm25', 'm36'],
-      edgeBadges: { m14: '۳ یال افقی برش' },
+      title: 'گراف $3$-همبند $G_3$ ($\\kappa = \\kappa\' = \\delta = 3$)',
+      caption: 'رئوس گوشه درجه‌ی $3$ دارند؛ با حذف $\\{2, 3, c\\}$ دو رأس مقابلِ $1$ و $4$ جدا می‌شوند پس $\\kappa(G_3) = 3$.',
+      activeNodes: ['2', '3', 'c'],
+      nodeBadges: { 1: 'جداشده اگر {2,3,c} برود', c: 'deg = 4' },
     },
   ],
 };
@@ -1073,6 +1063,165 @@ export const CONN_FIG1_G4: GraphSpec = {
       title: 'همبندی بیشینه در $K_5$ ($\\kappa = 4$)',
       caption: 'هر ۲ رأس مستقیماً به هم یال دارند؛ باید حداقل $n - 1 = 4$ رأس را حذف کرد تا تک‌رأسِ ایزوله ($K_1$) بماند.',
       nodeBadges: { 1: 'deg = 4' },
+    },
+  ],
+};
+
+// ============================================================
+// Additional Persian Textbook & Lecture 02 Figures (v4)
+// ============================================================
+
+// Lecture 02 Video Fig 3: Disconnected graph with 3 components (diamond + isolated v5 + triangle)
+export const LEC02_FIG3_DISCONNECTED: GraphSpec = {
+  id: 'lec02-fig3-disconnected',
+  title: 'شکل ۳ جزوه‌ی ۲ · گراف ناهمبند با ۳ مؤلفه‌ی همبندی ($\\omega(G) = 3$)',
+  subtitle: 'افراز رئوس به $V_1=\\{v_1,v_2,v_3,v_4\\}$، $V_2=\\{v_5\\}$ (تک‌رأس ایزوله) و $V_3=\\{v_6,v_7,v_8\\}$',
+  nodes: [
+    { id: 'v1', label: 'v1', x2d: 52, y2d: 112, x3d: -2.4, y3d: 0.1, z3d: 0, group: 'lapis' },
+    { id: 'v3', label: 'v3', x2d: 102, y2d: 50, x3d: -1.7, y3d: 0.9, z3d: -0.7, group: 'lapis' },
+    { id: 'v2', label: 'v2', x2d: 102, y2d: 174, x3d: -1.7, y3d: -0.6, z3d: 0.7, group: 'lapis' },
+    { id: 'v4', label: 'v4', x2d: 152, y2d: 112, x3d: -1.0, y3d: 0.1, z3d: 0, group: 'lapis' },
+    { id: 'v5', label: 'v5', x2d: 210, y2d: 48, x3d: 0.1, y3d: 1.0, z3d: -0.6, group: 'clay' },
+    { id: 'v6', label: 'v6', x2d: 215, y2d: 112, x3d: 1.1, y3d: 0.3, z3d: -0.3, group: 'teal' },
+    { id: 'v8', label: 'v8', x2d: 310, y2d: 112, x3d: 2.3, y3d: 0.3, z3d: -0.3, group: 'teal' },
+    { id: 'v7', label: 'v7', x2d: 262, y2d: 178, x3d: 1.7, y3d: -0.7, z3d: 0.8, group: 'teal' },
+  ],
+  edges: [
+    { id: 'c1_13', u: 'v1', v: 'v3', style: 'lapis' },
+    { id: 'c1_34', u: 'v3', v: 'v4', style: 'lapis' },
+    { id: 'c1_42', u: 'v4', v: 'v2', style: 'lapis' },
+    { id: 'c1_21', u: 'v2', v: 'v1', style: 'lapis' },
+    { id: 'c1_32', u: 'v3', v: 'v2', style: 'lapis' },
+    { id: 'c3_68', u: 'v6', v: 'v8', style: 'teal' },
+    { id: 'c3_87', u: 'v8', v: 'v7', style: 'teal' },
+    { id: 'c3_76', u: 'v7', v: 'v6', style: 'teal' },
+  ],
+  steps: [
+    {
+      title: 'سه مؤلفه‌ی همبندی مجزا ($\\omega(G) = 3$)',
+      caption: 'رأس $v_5$ هیچ یالی ندارد اما خودش یک مؤلفه‌ی کامل است! پس $G[V_1], G[V_2], G[V_3]$ مؤلفه‌های همبندی $G$ هستند.',
+      partitionHalos: [
+        { id: 'comp-1', nodeIds: ['v1', 'v2', 'v3', 'v4'], color: 'lapis', label: 'V₁ (۴ رأس)' },
+        { id: 'comp-2', nodeIds: ['v5'], color: 'clay', label: 'V₂ = {v₅}' },
+        { id: 'comp-3', nodeIds: ['v6', 'v7', 'v8'], color: 'teal', label: 'V₃ (مثلث)' },
+      ],
+      activeNodes: ['v5'],
+      nodeBadges: { v5: 'رأس ایزوله (deg=0)' },
+    },
+  ],
+};
+
+// Textbook Ch 1 Ex 2 (p. 44): Two 8-vertex graphs with IDENTICAL degree sequence (3,3,3,3,2,2,2,2) yet NOT isomorphic!
+const EX2_NODES_8 = [
+  { id: 'a1', label: '1', x2d: 85, y2d: 35, x3d: -1.6, y3d: 0.9, z3d: -0.9, group: 'lapis' as const },
+  { id: 'a2', label: '2', x2d: 275, y2d: 35, x3d: 1.6, y3d: 0.9, z3d: -0.9, group: 'lapis' as const },
+  { id: 'a3', label: '3', x2d: 275, y2d: 185, x3d: 1.6, y3d: -0.7, z3d: 0.9, group: 'lapis' as const },
+  { id: 'a4', label: '4', x2d: 85, y2d: 185, x3d: -1.6, y3d: -0.7, z3d: 0.9, group: 'lapis' as const },
+  { id: 'b1', label: '5', x2d: 135, y2d: 72, x3d: -0.8, y3d: 0.5, z3d: -0.45, group: 'gold' as const },
+  { id: 'b2', label: '6', x2d: 225, y2d: 72, x3d: 0.8, y3d: 0.5, z3d: -0.45, group: 'gold' as const },
+  { id: 'b3', label: '7', x2d: 225, y2d: 148, x3d: 0.8, y3d: -0.3, z3d: 0.45, group: 'gold' as const },
+  { id: 'b4', label: '8', x2d: 135, y2d: 148, x3d: -0.8, y3d: -0.3, z3d: 0.45, group: 'gold' as const },
+];
+
+export const CH1_EX2_NONISO_LEFT: GraphSpec = {
+  id: 'ch1-ex2-noniso-a',
+  title: 'تمرین ۲ ص ۴۴ (گراف چپ) · هم‌درجه ولی غیریک‌ریخت',
+  subtitle: 'دنباله‌ی درجات $(3,3,3,3,2,2,2,2)$ · دو پلِ متصل به دو گوشه‌ی مجاور پایین',
+  nodes: EX2_NODES_8,
+  edges: [
+    { id: 'o1', u: 'a1', v: 'a2' },
+    { id: 'o2', u: 'a2', v: 'a3' },
+    { id: 'o3', u: 'a3', v: 'a4', style: 'clay' },
+    { id: 'o4', u: 'a4', v: 'a1' },
+    { id: 'i1', u: 'b1', v: 'b2' },
+    { id: 'i2', u: 'b2', v: 'b3' },
+    { id: 'i3', u: 'b3', v: 'b4', style: 'clay' },
+    { id: 'i4', u: 'b4', v: 'b1' },
+    { id: 'br1', u: 'a4', v: 'b4', style: 'gold' },
+    { id: 'br2', u: 'a3', v: 'b3', style: 'gold' },
+  ],
+  steps: [
+    {
+      title: 'گراف اول: تشکیل دورِ $C_4$ تماماً با رئوس درجه‌ی ۳',
+      caption: 'چهار رأسِ درجه‌ی ۳ ($3, 4, 7, 8$) یک دور به طول ۴ (سفالی و طلایی) تشکیل می‌دهند و هر رأس درجه‌ی ۲ دقیقاً یک همسایه‌ی درجه‌ی ۲ دارد!',
+      activeNodes: ['a3', 'a4', 'b3', 'b4'],
+      activeEdges: ['o3', 'i3', 'br1', 'br2'],
+      nodeBadges: { a4: 'deg=3', a3: 'deg=3', a1: 'deg=2' },
+    },
+  ],
+};
+
+export const CH1_EX2_NONISO_RIGHT: GraphSpec = {
+  id: 'ch1-ex2-noniso-b',
+  title: 'تمرین ۲ ص ۴۴ (گراف راست) · هم‌درجه ولی غیریک‌ریخت',
+  subtitle: 'همان دنباله‌ی درجات $(3,3,3,3,2,2,2,2)$ · دو پلِ روی قطر مخالف',
+  nodes: EX2_NODES_8,
+  edges: [
+    { id: 'o1', u: 'a1', v: 'a2' },
+    { id: 'o2', u: 'a2', v: 'a3' },
+    { id: 'o3', u: 'a3', v: 'a4' },
+    { id: 'o4', u: 'a4', v: 'a1' },
+    { id: 'i1', u: 'b1', v: 'b2' },
+    { id: 'i2', u: 'b2', v: 'b3' },
+    { id: 'i3', u: 'b3', v: 'b4' },
+    { id: 'i4', u: 'b4', v: 'b1' },
+    { id: 'br1', u: 'a2', v: 'b2', style: 'gold' },
+    { id: 'br2', u: 'a4', v: 'b4', style: 'gold' },
+  ],
+  steps: [
+    {
+      title: 'گراف دوم: رئوس درجه‌ی ۳ فقط دو یال مجزا دارند ($2K_2$)',
+      caption: 'در اینجا هر رأس درجه‌ی ۲ (مثل $1$) به دو رأس درجه‌ی ۳ ($2$ و $4$) وصل است و هیچ دو رأس درجه‌ی ۲ مجاور نیستند؛ پس با گراف چپ یک‌ریخت نیست!',
+      activeNodes: ['a2', 'b2', 'a4', 'b4'],
+      activeEdges: ['br1', 'br2'],
+      nodeBadges: { a1: 'همسایه‌هایش هر دو deg=3!', a2: 'deg=3', a4: 'deg=3' },
+    },
+  ],
+};
+
+// Havel-Hakimi Example 1-2-6 Graph realizing (5,3,3,3,2,2,1,1)
+export const HAVEL_HAKIMI_GRAPH: GraphSpec = {
+  id: 'havel-hakimi-ex-1-2-6',
+  title: 'مثال ۱-۲-۶ کتاب · تحقق دنباله‌ی گرافی $(5,3,3,3,2,2,1,1)$',
+  subtitle: 'اتصال $v_1$ (درجه‌ی $5$) به $5$ رأسِ بزرگ‌تر بعدی و ساخت تدریجی گراف ساده',
+  nodes: [
+    { id: 'v1', label: 'v1 (5)', x2d: 180, y2d: 36, x3d: 0, y3d: 1.25, z3d: -1.1, group: 'gold' },
+    { id: 'v2', label: 'v2 (3)', x2d: 265, y2d: 62, x3d: 1.5, y3d: 0.7, z3d: -0.6, group: 'lapis' },
+    { id: 'v3', label: 'v3 (3)', x2d: 295, y2d: 122, x3d: 2.0, y3d: -0.1, z3d: 0.3, group: 'lapis' },
+    { id: 'v4', label: 'v4 (3)', x2d: 245, y2d: 180, x3d: 1.1, y3d: -0.7, z3d: 1.0, group: 'lapis' },
+    { id: 'v5', label: 'v5 (2)', x2d: 155, y2d: 185, x3d: -0.5, y3d: -0.8, z3d: 1.1, group: 'teal' },
+    { id: 'v6', label: 'v6 (2)', x2d: 85, y2d: 150, x3d: -1.7, y3d: -0.3, z3d: 0.5, group: 'teal' },
+    { id: 'v7', label: 'v7 (1)', x2d: 65, y2d: 92, x3d: -2.0, y3d: 0.4, z3d: -0.3, group: 'clay' },
+    { id: 'v8', label: 'v8 (1)', x2d: 105, y2d: 48, x3d: -1.3, y3d: 0.9, z3d: -0.8, group: 'clay' },
+  ],
+  edges: [
+    { id: 'e12', u: 'v1', v: 'v2', style: 'gold' },
+    { id: 'e13', u: 'v1', v: 'v3', style: 'gold' },
+    { id: 'e14', u: 'v1', v: 'v4', style: 'gold' },
+    { id: 'e15', u: 'v1', v: 'v5', style: 'gold' },
+    { id: 'e16', u: 'v1', v: 'v6', style: 'gold' },
+    { id: 'e23', u: 'v2', v: 'v3', style: 'lapis' },
+    { id: 'e24', u: 'v2', v: 'v4', style: 'lapis' },
+    { id: 'e34', u: 'v3', v: 'v4', style: 'lapis' },
+    { id: 'e57', u: 'v5', v: 'v7', style: 'teal' },
+    { id: 'e68', u: 'v6', v: 'v8', style: 'teal' },
+  ],
+  steps: [
+    {
+      title: 'گام ۱: دنباله‌ی کاهش‌یافته‌ی $d\' = (2,2,2,1,1,1,1)$',
+      caption: 'اگر $d\'$ یک گراف ساده‌ی $G\'$ داشته باشد (مثلث $v_2 v_3 v_4$ با یال‌های باقی‌مانده + $v_5 v_7$ و $v_6 v_8$) بدون $v_1$ می‌سازیم.',
+      hiddenNodes: ['v1'],
+      hiddenEdges: ['e12', 'e13', 'e14', 'e15', 'e16'],
+      activeNodes: ['v2', 'v3', 'v4'],
+      nodeBadges: { v2: 'باقی: ۲', v3: 'باقی: ۲', v5: 'باقی: ۱' },
+    },
+    {
+      title: 'گام ۲: افزودن $v_1$ و اتصال به ۵ رأسِ بزرگ‌تر بعدی',
+      caption: 'رأس جدید $v_1$ به $v_2,v_3,v_4,v_5,v_6$ وصل می‌شود و دقیقاً دنباله‌ی $(5,3,3,3,2,2,1,1)$ را می‌سازد!',
+      activeNodes: ['v1'],
+      activeEdges: ['e12', 'e13', 'e14', 'e15', 'e16'],
+      staggerDrawEdges: ['e12', 'e13', 'e14', 'e15', 'e16'],
+      nodeBadges: { v1: 'deg = 5' },
     },
   ],
 };

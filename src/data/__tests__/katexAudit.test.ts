@@ -11,6 +11,8 @@ import {
 } from '../cramData';
 import { CH1_EXERCISES, CH2_EXERCISES } from '../exercises';
 import {
+  CH1_EX2_NONISO_LEFT,
+  CH1_EX2_NONISO_RIGHT,
   CH2_EX4_GRAPH,
   CITY_RAIL_MST_GRAPH,
   COMPLEMENT_C5,
@@ -26,9 +28,11 @@ import {
   GRAPH_K5,
   GRAPH_Q3,
   GRAPH_W4,
+  HAVEL_HAKIMI_GRAPH,
   ISO_G,
   ISO_H,
   LEC01_FIG2_DEGREE,
+  LEC02_FIG3_DISCONNECTED,
   LEC04_FIG2_Q1_Q2_Q3,
   LEC06_FIG2_CITY_METRO,
   LEC07_FIG3_DEL_CON,
@@ -150,6 +154,10 @@ function collectStringsWithLabels(): { loc: string; text: string }[] {
     CONN_FIG1_G2,
     CONN_FIG1_G3,
     CONN_FIG1_G4,
+    LEC02_FIG3_DISCONNECTED,
+    CH1_EX2_NONISO_LEFT,
+    CH1_EX2_NONISO_RIGHT,
+    HAVEL_HAKIMI_GRAPH,
   ];
   standaloneGraphs.forEach((g) => collectGraphStrings(`GRAPH.${g.id}`, g, items));
 
@@ -223,7 +231,18 @@ describe('KaTeX Consistency & Validity Audit', () => {
   });
 
   it('ensures every 3D node/edge badge and partition halo label is clean plain text without $ delimiters', () => {
-    const graphs = Object.values(PROOFS).map((p) => p.graphSpec);
+    const graphs = [
+      ...Object.values(PROOFS).map((p) => p.graphSpec),
+      LEC02_FIG3_DISCONNECTED,
+      CH1_EX2_NONISO_LEFT,
+      CH1_EX2_NONISO_RIGHT,
+      HAVEL_HAKIMI_GRAPH,
+      DISTANCE_FIG_1_8,
+      MATRIX_GRAPH_H,
+      ISO_G,
+      ISO_H,
+      CH2_EX4_GRAPH,
+    ];
     for (const g of graphs) {
       g.steps?.forEach((st, idx) => {
         Object.entries(st.nodeBadges ?? {}).forEach(([nid, txt]) => {

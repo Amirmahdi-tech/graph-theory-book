@@ -67,7 +67,7 @@ export function HardcoverBookCover({
             <div className="endpaper-frame">
               <div className="endpaper-title">پیشگفتارِ میان‌ترم</div>
               <p className="endpaper-text">
-                همه‌ی تعاریف، ۱۵ برهان همگام‌سازی‌شده‌ی سه‌بعدی و آزمایشگاه‌های زنده آماده است...
+                همه‌ی تعاریف، ۱۶ برهان همگام‌سازی‌شده‌ی سه‌بعدی و آزمایشگاه‌های زنده آماده است...
               </p>
             </div>
           </div>
@@ -148,9 +148,9 @@ export function HardcoverBookCover({
               </p>
 
               <div className="hardcover-meta-row">
-                <span>۱۵ برهان با تئاتر ۳بعدی</span>
+                <span>۱۶ برهان با تئاتر ۳بعدی</span>
                 <span>·</span>
-                <span>۵ آزمایشگاه زنده</span>
+                <span>۶ آزمایشگاه زنده</span>
                 <span>·</span>
                 <span>{visitedCount}/۱۵ صفحه مطالعه شده</span>
               </div>

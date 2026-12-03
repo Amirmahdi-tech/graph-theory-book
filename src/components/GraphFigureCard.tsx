@@ -86,23 +86,29 @@ export function GraphFigureCard({
 
     if (e.isLoop || e.u === e.v) {
       const ang = e.loopAngle ?? -Math.PI / 2;
-      const cx = u.x2d + Math.cos(ang) * 22;
-      const cy = u.y2d + Math.sin(ang) * 22;
+      const ux = Math.cos(ang);
+      const uy = Math.sin(ang);
+      const px = -uy;
+      const py = ux;
+      const c1x = u.x2d + ux * 46 + px * 26;
+      const c1y = u.y2d + uy * 46 + py * 26;
+      const c2x = u.x2d + ux * 46 - px * 26;
+      const c2y = u.y2d + uy * 46 - py * 26;
+      const d = `M ${u.x2d} ${u.y2d} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${u.x2d} ${u.y2d}`;
       return (
         <g key={e.id} opacity={opacity}>
-          <circle
-            cx={cx}
-            cy={cy}
-            r={16}
+          <path
+            d={d}
             fill="none"
             stroke={stroke}
             strokeWidth={strokeWidth}
             strokeDasharray={dash}
+            strokeLinecap="round"
           />
           {e.label && (
             <text
-              x={u.x2d + Math.cos(ang) * 43}
-              y={u.y2d + Math.sin(ang) * 43}
+              x={u.x2d + ux * 43}
+              y={u.y2d + uy * 43}
               fontSize="11"
               fontWeight="700"
               fill={stroke}
@@ -131,7 +137,9 @@ export function GraphFigureCard({
     // Point on quadratic Bezier at t = 0.5
     const lx = 0.25 * u.x2d + 0.5 * cx + 0.25 * v.x2d;
     const ly = 0.25 * u.y2d + 0.5 * cy + 0.25 * v.y2d;
-    const labelText = e.weight !== undefined ? String(e.weight) : e.label;
+    const rawLabel = e.weight !== undefined ? String(e.weight) : e.label;
+    const labelText = rawLabel ? formatMathLabel(rawLabel) : undefined;
+    const pillW = labelText ? Math.max(22, labelText.length * 7.8 + 10) : 22;
 
     return (
       <g key={e.id} opacity={opacity}>
@@ -146,9 +154,9 @@ export function GraphFigureCard({
         {labelText && (
           <g>
             <rect
-              x={lx - 11}
+              x={lx - pillW / 2}
               y={ly - 9}
-              width={22}
+              width={pillW}
               height={18}
               rx={5}
               fill="var(--paper-hi)"

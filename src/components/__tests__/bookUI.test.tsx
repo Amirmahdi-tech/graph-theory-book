@@ -7,6 +7,7 @@ import { ProofTheater } from '../ProofTheater';
 import { RichMathText, truncateMathSafe } from '../RichMathText';
 import { TheoremDependencyMap } from '../TheoremDependencyMap';
 import { HandshakingLab } from '../labs/HandshakingLab';
+import { HavelHakimiLab } from '../labs/HavelHakimiLab';
 
 describe('ProofTheater & Book UI', () => {
   it('switches tabs (Step-by-step / Practice / Exam Sheet), steps smoothly, and opens Why drawer', () => {
@@ -124,5 +125,29 @@ describe('ProofTheater & Book UI', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /تئاتر سه‌بعدی مستقیم/i }));
     expect(openProofTheater3D).toHaveBeenCalledWith(PROOFS.whitneyInequality, 0);
+  });
+
+  it('HavelHakimiLab reduces graphic & non-graphic sequences interactively', () => {
+    const openGraph3D = vi.fn();
+    render(
+      <PopUp3DContext.Provider
+        value={{
+          openGraph3D,
+          openCompare3D: () => {},
+          openProofTheater3D: () => {},
+        }}
+      >
+        <HavelHakimiLab />
+      </PopUp3DContext.Provider>
+    );
+
+    expect(screen.getByText(/گرافی است ✓/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /بوندی و مورتی/i }));
+    expect(screen.getByText(/گرافی نیست ✗/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /مثال ۱-۲-۶ کتاب/i }));
+    fireEvent.click(screen.getByRole('button', { name: /۳بعدی|نمایش سه‌بعدی/i }));
+    expect(openGraph3D).toHaveBeenCalled();
   });
 });

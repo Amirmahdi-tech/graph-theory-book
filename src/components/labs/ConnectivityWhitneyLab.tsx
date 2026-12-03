@@ -19,7 +19,7 @@ interface ConnPreset {
 const CONN_PRESETS: ConnPreset[] = [
   {
     id: 'strict',
-    label: 'گراف با نامساوی اکید ($\\kappa=1 < \\kappa\'=3 \\le \\delta=3$)',
+    label: 'نامساوی اکید ($\\kappa=1, \\kappa\'=3$)',
     nodes: [
       { id: 'c', label: 'c', x2d: 180, y2d: 110, x3d: 0, y3d: 0.3, z3d: 0 },
       { id: 'a1', label: 'a1', x2d: 75, y2d: 48, x3d: -1.8, y3d: 1.0, z3d: -0.6 },
@@ -36,7 +36,7 @@ const CONN_PRESETS: ConnPreset[] = [
   },
   {
     id: 'g3',
-    label: 'شکل ۲-۱۳ کتاب ($G_3$: همبندی $3$)',
+    label: 'شکل ۲-۱۳ ($G_3$: همبندی $3$)',
     nodes: [
       { id: 'c', label: 'c', x2d: 180, y2d: 110, x3d: 0, y3d: 1.2, z3d: 0 },
       { id: '1', label: 'v1', x2d: 105, y2d: 45, x3d: -1.4, y3d: 0, z3d: -1.1 },
@@ -108,13 +108,13 @@ export function ConnectivityWhitneyLab() {
           <ShieldAlert size={16} color="var(--clay)" />
           آزمایشگاه اثبات ۵ · شبیه‌ساز تخریب و نامساوی ویتنی
         </strong>
-        <div className="tab-strip" style={{ margin: 0 }}>
+        <div className="tab-strip" style={{ margin: 0, width: '100%' }}>
           {CONN_PRESETS.map((p, idx) => (
             <button
               key={p.id}
               type="button"
               className={`tab-btn ${presetIdx === idx ? 'active' : ''}`}
-              style={{ minWidth: '140px' }}
+              style={{ minWidth: '0', flex: '1 1 155px', fontSize: '0.82rem', padding: '0.42rem 0.6rem' }}
               onClick={() => {
                 setPresetIdx(idx);
                 setRemovedVertices([]);

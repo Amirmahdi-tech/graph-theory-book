@@ -41,7 +41,7 @@ export function TheoremDependencyMap({ onJumpToProof }: TheoremDependencyMapProp
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.55rem' }}>
         <div className="callout-title" style={{ margin: 0 }}>
           <GitFork size={17} color="var(--lapis)" />
-          نقشه‌ی تعاملی وابستگی ۱۵ برهان میان‌ترم
+          نقشه‌ی تعاملی وابستگی ۱۶ برهان میان‌ترم
         </div>
         <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', fontSize: '0.76rem' }}>
           <span className="badge badge-gold">انتخاب‌شده</span>
@@ -55,7 +55,7 @@ export function TheoremDependencyMap({ onJumpToProof }: TheoremDependencyMapProp
       </p>
 
       <div className="dep-map-scroll">
-        <svg viewBox="0 0 720 392" className="dep-map-svg" role="img" aria-label="گراف وابستگی ۱۵ برهان">
+        <svg viewBox="0 0 720 392" className="dep-map-svg" role="img" aria-label="گراف وابستگی ۱۶ برهان">
           <defs>
             <marker id="dep-arrow-muted" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
               <path d="M 0 0.8 L 6 3.5 L 0 6.2 z" fill="var(--ink-3)" />

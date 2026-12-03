@@ -1,7 +1,7 @@
 import type { CompareChallengeSpec } from '../types/book';
 import {
-  COMPLEMENT_C5,
-  CONNECTIVITY_G1_G4,
+  CONN_FIG1_G2,
+  CONN_FIG1_G3,
   FIG_2_3_CUTS,
   ISO_G,
   ISO_H,
@@ -14,20 +14,20 @@ export const COMPARE_CHALLENGES: Record<string, CompareChallengeSpec> = {
     id: 'cmp-iso-eq',
     title: 'تفاوت همسانی ($G = H$) و یک‌ریختی ($G \\cong H$)',
     question:
-      'اگر دو گراف $G$ و $H$ مجموعه‌ی رئوس یکسان $V=\\{u,v,w,x,z\\}$ و نمودارهایی کاملاً هم‌شکل داشته باشند، کدام عبارت همیشه درست است؟',
+      'در شکل ۱ جزوه‌ی ۳ (دو گراف پاپیونی $G$ و $H$ با مجموعه‌ی رئوس یکسان $\\{u,v,w,x,z\\}$)، در $G$ رأس مرکزی $w$ است ولی در $H$ رأس مرکزی $x$ است. کدام عبارت دقیقاً درست است؟',
     options: [
-      'حتماً $G = H$ (همسان) هستند چون شکلشان یکی است',
-      'ممکن است $G \\neq H$ باشند (چون یال‌های متناظر به نام‌های یکسان وصل نیستند)، ولی $G \\cong H$ (یک‌ریخت) هستند',
-      'نه همسان‌اند و نه یک‌ریخت',
-      'فقط وقتی هم‌درجه‌اند یک‌ریخت‌اند',
+      'حتماً $G = H$ (همسان) هستند چون شکل هر دو یک پاپیون ۵رأسی است',
+      'ناهمسان هستند ($G \\neq H$ چون $u$ و $w$ در $G$ مجاورند ولی در $H$ مجاور نیستند)، اما یک‌ریخت‌اند ($G \\cong H$ با جابه‌جایی $w \\leftrightarrow x$)',
+      'نه همسان‌اند و نه یک‌ریخت چون اسم مرکز عوض شده است',
+      'فقط وقتی مرکز هر دو نام یکسانی داشته باشد یک‌ریخت‌اند',
     ],
     correctIndex: 1,
     explanation:
-      'در همسانی ($=$)، دقیقاً همان نامِ رئوس باید همان یال‌ها را داشته باشند ($\\psi_G = \\psi_H$). اما در یک‌ریختی ($\\cong$) کافی است یک تناظر دوسویی $f$ وجود داشته باشد که مجاورت را حفظ کند — یعنی ساختار هندسی یکسان با نام‌گذاری جابه‌جا شده.',
+      'در همسانی ($=$)، تابع وقوع باید عیناً یکسان باشد ($\\psi_G = \\psi_H$ یعنی دقیقاً همان جفت نام‌ها یال داشته باشند؛ اینجا $uw \\in E(G)$ ولی $uw \\notin E(H)$ پس $G \\neq H$). اما در یک‌ریختی ($\\cong$) با تناظر دوسویی $f(w)=x, f(x)=w$ و ثابت‌ماندن $u,v,z$ تمام یال‌ها حفظ می‌شوند!',
     graphLeft: ISO_G,
     graphRight: ISO_H,
-    leftLabel: 'گراف $G$ ($u$ و $w$ مجاورند)',
-    rightLabel: 'گراف $H$ ($u$ و $w$ مجاور نیستند، ولی $G \\cong H$)',
+    leftLabel: 'گراف $G$ (مرکز: $w$، پس $uw \\in E(G)$)',
+    rightLabel: 'گراف $H$ (مرکز: $x$، پس $uw \\notin E(H)$)',
   },
 
   subgraphTypes: {
@@ -104,9 +104,9 @@ export const COMPARE_CHALLENGES: Record<string, CompareChallengeSpec> = {
     correctIndex: 1,
     explanation:
       'حذف آن یک رأس مشترک، گراف را ناهمبند می‌کند پس $\\kappa = 1$؛ اما هیچ یال برشی وجود ندارد و حتی حذف یک یال هم بخش $K_4$ را نمی‌شکند (حداقل ۳ یال لازم است تا یک رأس جدا شود) پس $\\kappa\' = 3$ و $\\delta = 3$! این نمونه‌ی عالی برای برقراری نامساوی اکید $\\kappa < \\kappa\' \\le \\delta$ است.',
-    graphLeft: CONNECTIVITY_G1_G4,
-    graphRight: COMPLEMENT_C5,
-    leftLabel: 'گراف همبند $K_5$ ($\\kappa = \\kappa\' = \\delta = 4$)',
-    rightLabel: 'گراف دور $C_5$ ($\\kappa = \\kappa\' = \\delta = 2$)',
+    graphLeft: CONN_FIG1_G2,
+    graphRight: CONN_FIG1_G3,
+    leftLabel: 'پاپیون $G_2$ ($\\kappa = 1 < \\kappa\' = 2 = \\delta$)',
+    rightLabel: 'چرخ $G_3 = W_4$ ($\\kappa = \\kappa\' = \\delta = 3$)',
   },
 };

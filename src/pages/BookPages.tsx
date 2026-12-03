@@ -27,6 +27,7 @@ import { ConnectivityWhitneyLab } from '../components/labs/ConnectivityWhitneyLa
 import { DegreeCountKirchhoffLab } from '../components/labs/DegreeCountKirchhoffLab';
 import { DeletionContractionLab } from '../components/labs/DeletionContractionLab';
 import { HandshakingLab } from '../components/labs/HandshakingLab';
+import { HavelHakimiLab } from '../components/labs/HavelHakimiLab';
 import { PruferCayleyLab } from '../components/labs/PruferCayleyLab';
 import { COMPARE_CHALLENGES } from '../data/challenges';
 import {
@@ -38,6 +39,8 @@ import {
 } from '../data/cramData';
 import { CH1_EXERCISES, CH2_EXERCISES } from '../data/exercises';
 import {
+  CH1_EX2_NONISO_LEFT,
+  CH1_EX2_NONISO_RIGHT,
   COMPLEMENT_C5,
   CONN_FIG1_G1,
   CONN_FIG1_G2,
@@ -53,6 +56,7 @@ import {
   ISO_G,
   ISO_H,
   LEC01_FIG2_DEGREE,
+  LEC02_FIG3_DISCONNECTED,
   LEC04_FIG2_Q1_Q2_Q3,
   LEC07_FIG3_DEL_CON,
   LECTURE01_MULTIGRAPH,
@@ -64,6 +68,7 @@ import {
 } from '../data/graphs';
 import { PROOFS } from '../data/proofs';
 import { buildAdjacencyMatrix, buildIncidenceMatrix } from '../math/graphAlgorithms';
+import type { ExerciseSpec } from '../types/book';
 
 export interface BookPageProps {
   pageId: number;
@@ -239,7 +244,7 @@ function ExamCramStudio({
           تقلب‌نامه‌ی فرمول‌ها
         </button>
         <button type="button" className={`tab-btn ${tab === 'map' ? 'active' : ''}`} onClick={() => setTab('map')}>
-          نقشه‌ی قضیه‌ها (۱۵ برهان)
+          نقشه‌ی قضیه‌ها (۱۶ برهان)
         </button>
         <button type="button" className={`tab-btn ${tab === 'flash' ? 'active' : ''}`} onClick={() => setTab('flash')}>
           فلش‌کارت‌ها ({masteredFlashcards.length}/{FLASHCARDS.length})
@@ -484,10 +489,10 @@ function ExamCramStudio({
 function ConnectivityG1ToG4Explorer() {
   const [selected, setSelected] = useState<'G1' | 'G2' | 'G3' | 'G4'>('G1');
   const map = {
-    G1: { spec: CONN_FIG1_G1, summary: '$\\kappa(G_1) = 1$ (رأس برشی $c$) ولی $\\kappa\'(G_1) = 2 = \\delta(G_1)$؛ مثالی برای $\\kappa < \\kappa\'$.' },
-    G2: { spec: CONN_FIG1_G2, summary: '$\\kappa(G_2) = \\kappa\'(G_2) = 1 < \\delta(G_2) = 2$؛ یک یال برشی $cd$ و دو رأس برشی دارد.' },
-    G3: { spec: CONN_FIG1_G3, summary: '$\\kappa(G_3) = \\kappa\'(G_3) = \\delta(G_3) = 3$؛ گراف ۳-همبند (حتی با حذف ۲ رأس ناهمبند نمی‌شود).' },
-    G4: { spec: CONN_FIG1_G4, summary: '$G_4 \\cong K_5$ پس $\\kappa(G_4) = \\kappa\'(G_4) = \\delta(G_4) = 4$؛ گراف ۴-همبند کامل.' },
+    G1: { spec: CONN_FIG1_G1, summary: 'درخت ۵رأسی: $\\kappa(G_1) = \\kappa\'(G_1) = \\delta(G_1) = 1$ (هر یال و رأس میانی برشی است).' },
+    G2: { spec: CONN_FIG1_G2, summary: 'پاپیون (دو مثلث با رأس مشترک $c$): $\\kappa(G_2) = 1 < \\kappa\'(G_2) = 2 = \\delta(G_2)$؛ نامساوی اکید ویتنی!' },
+    G3: { spec: CONN_FIG1_G3, summary: 'چرخ $W_4$: $\\kappa(G_3) = \\kappa\'(G_3) = \\delta(G_3) = 3$؛ گراف $3$-همبند (با حذف ۱ یا ۲ رأس ناهمبند نمی‌شود).' },
+    G4: { spec: CONN_FIG1_G4, summary: '$G_4 \\cong K_5$ پس $\\kappa(G_4) = \\kappa\'(G_4) = \\delta(G_4) = 4$؛ گراف $4$-همبند کامل.' },
   } as const;
   const active = map[selected];
 
@@ -495,7 +500,7 @@ function ConnectivityG1ToG4Explorer() {
     <div className="lab-card">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
         <strong>کاوشگر مقایسه‌ای شکل ۱ جزوه‌ی همبندی (<MathTex tex="G_1, G_2, G_3, G_4" />)</strong>
-        <div className="quiz-opts" style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', margin: 0 }}>
+        <div className="pill-row" style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', margin: 0 }}>
           {(['G1', 'G2', 'G3', 'G4'] as const).map((key) => (
             <button
               key={key}
@@ -508,10 +513,66 @@ function ConnectivityG1ToG4Explorer() {
           ))}
         </div>
       </div>
-      <p style={{ margin: '0 0 0.65rem', fontSize: '0.9rem', color: 'var(--lapis-700)', fontWeight: 600 }}>
+      <p style={{ margin: '0 0 0.65rem', fontSize: '0.9rem', color: 'var(--lapis)', fontWeight: 600 }}>
         <RichMathText text={active.summary} />
       </p>
       <GraphFigureCard spec={active.spec} compact />
+    </div>
+  );
+}
+
+/* ---------- Exercise Bank with Core (Persian) vs Bondy-Murty Advanced Filter ---------- */
+function ExerciseBankPanel({
+  exercises,
+  solvedExercises,
+  onToggleSolved,
+}: {
+  exercises: ExerciseSpec[];
+  solvedExercises: string[];
+  onToggleSolved: (id: string) => void;
+}) {
+  const [filter, setFilter] = useState<'all' | 'core' | 'advanced'>('all');
+  const coreCount = exercises.filter((e) => e.level !== 'advanced').length;
+  const advCount = exercises.filter((e) => e.level === 'advanced').length;
+  const visible = exercises.filter(
+    (e) =>
+      filter === 'all' ||
+      (filter === 'core' ? e.level !== 'advanced' : e.level === 'advanced')
+  );
+
+  return (
+    <div>
+      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.85rem' }}>
+        <button
+          type="button"
+          className={`btn-secondary ${filter === 'all' ? 'active' : ''}`}
+          onClick={() => setFilter('all')}
+        >
+          همه‌ی تمرین‌ها ({exercises.length})
+        </button>
+        <button
+          type="button"
+          className={`btn-secondary ${filter === 'core' ? 'active' : ''}`}
+          onClick={() => setFilter('core')}
+        >
+          منبع اصلی فارسی ({coreCount})
+        </button>
+        <button
+          type="button"
+          className={`btn-secondary ${filter === 'advanced' ? 'active' : ''}`}
+          onClick={() => setFilter('advanced')}
+        >
+          سطح پیشرفته · بوندی و مورتی ({advCount})
+        </button>
+      </div>
+      {visible.map((ex) => (
+        <ExerciseCard
+          key={ex.id}
+          exercise={ex}
+          solved={solvedExercises.includes(ex.id)}
+          onToggleSolved={onToggleSolved}
+        />
+      ))}
     </div>
   );
 }
@@ -534,8 +595,8 @@ export function BookPageContent(props: BookPageProps) {
                 چطور با این کتابِ سه‌بعدی درس بخونی تا میان‌ترم رو ۲۰ بشی؟
               </div>
               <ul>
-                <li>هر شکلِ کتاب در حالت عادی یک دیاگرامِ کاغذی تمیز و سریع است؛ هر وقت رویش کلیک یا لمس کنی، مثل <strong>کتاب قصه‌های Pop-Up</strong> سه‌بعدی و متحرک می‌شود.</li>
-                <li>تمام <strong>۱۵ برهان مهم</strong> جزوه‌های استاد و کتاب منبع با تئاتر سه‌بعدی گام‌به‌گام، دکمه‌ی <strong>«چرا این خط درسته؟»</strong>، تمرین <strong>«خودم اثباتش کنم!»</strong> و <strong>الگوی برگه‌ی امتحان</strong> آمده‌اند.</li>
+                <li>هر شکلِ کتاب در حالت عادی یک دیاگرامِ کاغذی تمیز و سریع است؛ هر وقت رویش کلیک یا لمس کنی، مثل <strong>کتاب قصه‌های Pop-Up</strong> روی صفحه‌ی باز کتاب بلند می‌شود و سه‌بعدی می‌گردد (ابتدا ساکن است و هر وقت بخواهی با دکمه‌ی «پخش انیمیشن» حرکت می‌کند؛ حتی حین انیمیشن هم می‌توانی دوربین و خودِ رئوس را جابه‌جا کنی!).</li>
+                <li>تمام <strong>۱۶ برهان مهم</strong> جزوه‌های استاد و کتاب منبع فارسی با تئاتر سه‌بعدی گام‌به‌گام، دکمه‌ی <strong>«چرا این خط درسته؟»</strong>، تمرین <strong>«خودم اثباتش کنم!»</strong> و <strong>الگوی برگه‌ی امتحان</strong> آمده‌اند؛ و تمرین‌های سطح پیشرفته‌ی <strong>بوندی و مورتی</strong> جداگانه برچسب خورده‌اند.</li>
                 <li>مباحث حذفی امتحان (گراف‌های همیلتونی، افلاطونی، میانی و فاصله-متعادل) کاملاً کنار گذاشته شده‌اند.</li>
               </ul>
             </div>
@@ -583,6 +644,8 @@ export function BookPageContent(props: BookPageProps) {
               <li><strong>یال‌های چندگانه (Multiple edges):</strong> یال‌های متمایز با زوج رئوس انتهایی یکسان (مثل <MathTex tex="e" /> و <MathTex tex="f" /> بین <MathTex tex="u" /> و <MathTex tex="v" />).</li>
               <li><strong>دو یال مجاور (Adjacent edges):</strong> دو یالی که دست‌کم یک رأس مشترک داشته باشند (مثلاً <MathTex tex="e" /> و <MathTex tex="h" /> که در رأس <MathTex tex="v" /> مشترکند).</li>
               <li><strong>گراف ساده (Simple graph):</strong> گرافی بدون طوقه و بدون یال چندگانه.</li>
+              <li><strong>گراف ساده‌ی زیرین / متناظر (<MathTex tex="\underline{G}" />):</strong> با حذف تمام طوقه‌ها و نگه داشتن فقط یک یال بین هر جفت رأسِ متصل در <MathTex tex="G" /> به دست می‌آید (کتاب ص ۱۹).</li>
+              <li><strong>ابرگراف (Supergraph):</strong> اگر <MathTex tex="H \subseteq G" /> باشد، می‌گوییم <MathTex tex="G" /> یک ابرگراف برای <MathTex tex="H" /> است (جزوه‌ی ۱).</li>
               <li><strong>مجاورت و همسایگی:</strong> دو رأس <MathTex tex="u, v" /> مجاورند اگر یالی بینشان باشد. مجموعه‌ی همسایه‌های <MathTex tex="u" /> را با <MathTex tex="N(u)" /> نشان می‌دهیم. تعداد رئوس <MathTex tex="|V(G)|" /> <strong>مرتبه</strong> و تعداد یال‌ها <MathTex tex="|E(G)|" /> <strong>اندازه</strong> گراف است.</li>
             </ul>
 
@@ -594,9 +657,9 @@ export function BookPageContent(props: BookPageProps) {
         return (
           <div className="prose">
             <div className="callout callout-def">
-              <div className="callout-title">درجه‌ی رأس، زوج/فرد و مینیمم و ماکسیمم درجه (جزوه‌های ۱ تا ۳)</div>
+              <div className="callout-title">درجه‌ی رأس، زوج/فرد، گراف منظم و دنباله‌ی درجات</div>
               <p>
-                درجه‌ی رأس <MathTex tex="v" /> یعنی <MathTex tex="\deg_G(v)" /> برابر تعداد سرِ یال‌های واقع بر <MathTex tex="v" /> است؛ <strong>هر طوقه روی <MathTex tex="v" /> دو بار (۲ واحد) شمرده می‌شود</strong>. کمترین درجه را با <MathTex tex="\delta(G)" /> و بیشترین درجه را با <MathTex tex="\Delta(G)" /> نشان می‌دهیم. رأس با درجه‌ی زوج را <strong>رأس زوج</strong> و رأس با درجه‌ی فرد را <strong>رأس فرد</strong> می‌نامیم.
+                درجه‌ی رأس <MathTex tex="v" /> یعنی <MathTex tex="\deg_G(v)" /> برابر تعداد سرِ یال‌های واقع بر <MathTex tex="v" /> است؛ <strong>هر طوقه روی <MathTex tex="v" /> دو بار (۲ واحد) شمرده می‌شود</strong>. کمترین درجه را با <MathTex tex="\delta(G)" /> و بیشترین درجه را با <MathTex tex="\Delta(G)" /> نشان می‌دهیم. اگر <MathTex tex="\delta(G)=\Delta(G)=k" /> باشد، گراف را <strong><MathTex tex="k" />-منظم</strong> و اگر <MathTex tex="k=3" /> باشد <strong>مکعبی (کوبیک)</strong> می‌نامیم. رأس با درجه‌ی زوج را <strong>رأس زوج</strong>، درجه‌ی فرد را <strong>رأس فرد</strong> و درجه‌ی ۰ را <strong>رأس ایزوله</strong> می‌گوییم.
               </p>
             </div>
 
@@ -604,6 +667,13 @@ export function BookPageContent(props: BookPageProps) {
             <HandshakingLab />
             <ProofTheater proof={PROOFS.handshaking} />
             <ProofTheater proof={PROOFS.evenOddVertices} />
+
+            <h2 className="sec-h2"><Layers size={18} /> دنباله‌ی گرافی و الگوریتم هاول-حکیمی</h2>
+            <p>
+              دنباله‌ی غیرنزولی یا غیرصعودی <MathTex tex="d=(d_1,\dots,d_n)" /> را <strong>دنباله‌ی گرافی</strong> می‌نامیم اگر یک گراف ساده وجود داشته باشد که درجات رئوسش دقیقاً همین دنباله باشد. با الگوریتم بازگشتی زیر بدون حدس و خطا می‌توان گرافی بودن را سنجید:
+            </p>
+            <HavelHakimiLab />
+            <ProofTheater proof={PROOFS.havelHakimi} />
           </div>
         );
 
@@ -611,20 +681,50 @@ export function BookPageContent(props: BookPageProps) {
         return (
           <div className="prose">
             <div className="callout callout-def">
-              <div className="callout-title">همسانی (<MathTex tex="G = H" />) در برابر یک‌ریختی (<MathTex tex="G \cong H" />)</div>
+              <div className="callout-title">فرق واقعی همسانی (<MathTex tex="G = H" />) و یک‌ریختی (<MathTex tex="G \cong H" />) به زبان ساده</div>
               <p>
-                دو گراف همسان‌اند (<MathTex tex="G=H" />) اگر <MathTex tex="V(G)=V(H)" />، <MathTex tex="E(G)=E(H)" /> و <MathTex tex="\psi_G=\psi_H" />. اما یک‌ریخت‌اند (<MathTex tex="G \cong H" />) اگر نگاشت دوسویی <MathTex tex="f: V(G)\to V(H)" /> باشد که <MathTex tex="uv \in E(G) \iff f(u)f(v) \in E(H)" />.
+                تصور کنید یک شبکه‌ی دوستی بین ۵ نفر داریم:
               </p>
+              <ul>
+                <li><strong>همسانی (<MathTex tex="G = H" />):</strong> هم <strong>اسم رئوس</strong> و <strong>اسم یال‌ها</strong> دقیقاً یکی است و هم <strong>دقیقاً همان اسم‌ها</strong> به هم وصل‌اند (مثلاً در هر دو <MathTex tex="u" /> به <MathTex tex="v" /> وصل باشد). حتی اگر جای رسم رئوس را روی کاغذ جابه‌جا کنید، تا وقتی همان برچسب‌ها به همان برچسب‌ها وصل‌اند، گراف هنوز <em>مساوی</em> است!</li>
+                <li><strong>یک‌ریختی (<MathTex tex="G \cong H" />):</strong> شکل کلی اتصال‌ها (ساختار پاپیون، ستاره یا درخت) یکی است، حتی اگر نام رئوس عوض شده باشد یا جای دو رأسِ متناظر جابه‌جا شود. کافی است یک <strong>نگاشت دوسویی (یک‌به‌یک و پوشا)</strong> <MathTex tex="f: V(G) \to V(H)" /> پیدا کنیم که مجاورت را حفظ کند: <MathTex tex="uv \in E(G) \iff f(u)f(v) \in E(H)" />.</li>
+              </ul>
             </div>
 
             <CompareChallenge challenge={COMPARE_CHALLENGES.isoVsEq} />
+
             <div className="callout callout-tip">
-              <div className="callout-title">آزمون سریع عدم یک‌ریختی با دنباله‌ی درجات (جزوه‌ی ۳)</div>
-              <p style={{ margin: 0 }}>
-                اگر <MathTex tex="G \cong H" /> باشد، الزاماً تعداد رئوس (<MathTex tex="|V|" />)، تعداد یال‌ها (<MathTex tex="|E|" />) و <strong>مرتب‌شده‌ی دنباله‌ی درجات</strong> در دو گراف یکسان‌اند. پس به محض یافتن یک درجه (مثلاً رأس درجه‌ی ۱ یا ۲) یا زیرگراف متمایز که در دیگری نباشد، با اطمینان <MathTex tex="G \not\cong H" /> است؛ اما برابری دنباله‌ی درجات به تنهایی یک‌ریختی را ثابت نمی‌کند!
+              <div className="callout-title">تشریح مثال شکل ۱-۳ کتاب (پاپیونِ <MathTex tex="G" /> و <MathTex tex="H" />): چرا <MathTex tex="G \neq H" /> ولی <MathTex tex="G \cong H" />؟</div>
+              <p>
+                در گراف <MathTex tex="G" /> رأس مرکزی پاپیون <MathTex tex="w" /> است (دارای درجه‌ی ۴ و مثلث چپ <MathTex tex="zuw" /> و مثلث راست <MathTex tex="wvx" />)؛ پس در <MathTex tex="G" /> رئوس <MathTex tex="u" /> و <MathTex tex="w" /> مجاورند. اما در گراف <MathTex tex="H" /> جای برچسب‌های <MathTex tex="w" /> و <MathTex tex="x" /> عوض شده و رأس <MathTex tex="x" /> در مرکز پاپیون نشسته است:
               </p>
+              <ul style={{ marginBottom: 0 }}>
+                <li>چون در <MathTex tex="G" /> یال <MathTex tex="uw" /> وجود دارد ولی در <MathTex tex="H" /> نیست، پس <MathTex tex="G \neq H" /> (همسان نیستند).</li>
+                <li>اما با نگاشت دوسویی <MathTex tex="f(u)=u, f(v)=v, f(z)=z, f(w)=x, f(x)=w" />، هر ۶ یالِ پاپیون دقیقاً به یال‌های متناظر تصویر می‌شوند؛ پس <MathTex tex="G \cong H" /> (یک‌ریخت‌اند).</li>
+              </ul>
             </div>
+
+            <div className="callout callout-theorem">
+              <div className="callout-title">۵ ابزار کارآگاهی برای اثبات یا ردِ یک‌ریختی در امتحان</div>
+              <ol style={{ margin: 0, paddingInlineStart: '1.25rem' }}>
+                <li><strong>مرتبه و اندازه:</strong> حتماً باید <MathTex tex="|V(G)| = |V(H)|" /> و <MathTex tex="|E(G)| = |E(H)|" /> باشد.</li>
+                <li><strong>دنباله‌ی درجات مرتب‌شده:</strong> تعداد رئوس از هر درجه باید در دو گراف برابر باشد (شرط لازم، اما <em>نه کافی</em>!).</li>
+                <li><strong>انفصال و همبندی:</strong> تعداد مؤلفه‌های همبندی و اندازه‌شان باید برابر باشد.</li>
+                <li><strong>زیرگراف‌های ویژه و طول دورها:</strong> وجود مثلث (<MathTex tex="C_3" />)، چهارضلعی (<MathTex tex="C_4" />)، یا طول کوتاه‌ترین/بلندترین دور باید حفظ شود.</li>
+                <li><strong>کلاسِ مجاورت رئوس متناظر:</strong> اگر رأس <MathTex tex="u" /> درجه‌ی ۳ داشته باشد، درجاتِ همسایه‌های <MathTex tex="f(u)" /> هم باید دقیقاً همان چندمجموعه‌ی درجات همسایه‌های <MathTex tex="u" /> باشد.</li>
+              </ol>
+            </div>
+
             <IsomorphismMatcherPuzzle graphG={ISO_G} graphH={ISO_H} />
+
+            <h3 style={{ marginTop: '1.1rem', marginBottom: '0.5rem' }}>مثال نقض طلایی (تمرین ۲ فصل ۱ کتاب): دنباله‌ی درجات برابر اما غیر یک‌ریخت!</h3>
+            <p>
+              در دو گراف ۶ رأسیِ زیر، هر دو گراف دارای ۶ رأس، ۵ یال و دنباله‌ی درجات یکسانِ <MathTex tex="(3,2,2,1,1,1)" /> هستند؛ اما در گراف راست، رأسِ درجه‌ی ۳ تنها یک همسایه‌ی درجه‌ی ۱ دارد و در گراف چپ دو همسایه‌ی درجه‌ی ۱ دارد (یا کوتاه‌تر: طول بلندترین مسیر فرق دارد). پس <MathTex tex="G_1 \not\cong G_2" />!
+            </p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '0.85rem' }}>
+              <GraphFigureCard spec={CH1_EX2_NONISO_LEFT} />
+              <GraphFigureCard spec={CH1_EX2_NONISO_RIGHT} />
+            </div>
 
             <h2 className="sec-h2"><Layers size={18} /> ماتریس مجاورت <MathTex tex="A(G)" /> و ماتریس وقوع <MathTex tex="M(G)" /></h2>
             <p>
@@ -658,24 +758,26 @@ export function BookPageContent(props: BookPageProps) {
         return (
           <div className="prose">
             <div className="callout callout-def">
-              <div className="callout-title">گشت، گذرگاه، مسیر و دور (کتاب ص ۲۲-۲۴)</div>
+              <div className="callout-title">گشت، گذرگاه، مسیر و دور (کتاب ص ۲۲-۲۴ و جزوه‌ی ۲)</div>
               <ul>
-                <li><strong>گشت (Walk):</strong> دنباله‌ی یکی‌درمیان <MathTex tex="v_0 e_1 v_1 \dots e_k v_k" /> با طول <MathTex tex="k" /> (تکرار رأس و یال آزاد است).</li>
+                <li><strong>گشت (Walk):</strong> دنباله‌ی یکی‌درمیان <MathTex tex="v_0 e_1 v_1 \dots e_k v_k" /> با طول <MathTex tex="k" /> (تکرار رأس و یال آزاد است). <strong>معکوس گشت</strong> <MathTex tex="W^{-1} = v_k e_k \dots v_0" /> و <strong>الحاق دو گشت</strong> <MathTex tex="W_1 W_2" /> اگر انتهای اولی برابر ابتدای دومی باشد مجاز است.</li>
                 <li><strong>گذرگاه (Trail):</strong> گشتی که همه‌ی یال‌های آن متمایزند (رأس می‌تواند تکرار شود).</li>
-                <li><strong>مسیر (Path):</strong> گشتی که همه‌ی یال‌ها و همه‌ی رئوس آن متمایزند.</li>
-                <li><strong>دور (Cycle):</strong> مسیر بسته‌ای که فقط رأس ابتدا و انتها یکی باشند (<MathTex tex="k \ge 1" />).</li>
-                <li><strong>فاصله، خروج از مرکز، شعاع و قطر:</strong> <MathTex tex="d_G(u,v)" /> طول کوتاه‌ترین <MathTex tex="(u,v)" />-مسیر، <MathTex tex="\varepsilon_G(u)=\max_v d(u,v)" />، <MathTex tex="\text{rad}=\min \varepsilon" /> و <MathTex tex="\text{diam}=\max \varepsilon" />.</li>
+                <li><strong>مسیر (Path):</strong> گشتی که همه‌ی یال‌ها و همه‌ی رئوس آن متمایزند (طول <MathTex tex="k" /> یعنی <MathTex tex="k" /> یال و <MathTex tex="k+1" /> رأس).</li>
+                <li><strong>دور (Cycle):</strong> مسیر بسته‌ای که فقط رأس ابتدا و انتها یکی باشند (<MathTex tex="k \ge 1" />؛ دور طول ۳ مثلث، طول ۱ طوقه و طول ۲ یال موازی است).</li>
+                <li><strong>فاصله، خروج از مرکز، شعاع، قطر و مرکز:</strong> <MathTex tex="d_G(u,v)" /> طول کوتاه‌ترین <MathTex tex="(u,v)" />-مسیر (روی گراف همبند یک <strong>متریک</strong> است)، <MathTex tex="\varepsilon_G(u)=\max_v d(u,v)" />، <MathTex tex="\text{rad}=\min \varepsilon" />، <MathTex tex="\text{diam}=\max \varepsilon" /> و <strong>مرکز گراف</strong> مجموعه‌ی رئوسی است که خروج از مرکزشان برابر <MathTex tex="\text{rad}(G)" /> باشد.</li>
               </ul>
             </div>
 
             <GraphFigureCard spec={WALK_TRAIL_PATH_FIG} />
             <CompareChallenge challenge={COMPARE_CHALLENGES.walkTrailPath} />
 
+            <GraphFigureCard spec={LEC02_FIG3_DISCONNECTED} />
+
             <GraphFigureCard spec={DISTANCE_FIG_1_8} />
             <div className="callout callout-tip">
-              <div className="callout-title">نکته‌ی دقیق امتحانی در شکل ۱-۸ کتاب!</div>
+              <div className="callout-title">نتیجه‌ی دقیق شکل ۱-۸ کتاب (<MathTex tex="\text{rad}=2" /> و <MathTex tex="\text{diam}=4" />)</div>
               <p style={{ margin: 0 }}>
-                در رسمِ شکل ۱-۸ کتاب، بین <MathTex tex="v_6" /> و <MathTex tex="v_8" /> یال مستقیم نیست، پس در خود شکل <MathTex tex="d(v_1, v_8)=5" />، <MathTex tex="\text{rad}=3" /> و <MathTex tex="\text{diam}=5" /> می‌شود (در متن کتاب عددها ۲ و ۴ چاپ شده که مربوط به وجود یال یا چهارضلعی کوتاه‌تر بوده است). همیشه کوتاه‌ترین مسیر را روی خود شکل بشمارید!
+                با وجود یال <MathTex tex="v_6 v_8" /> در شکل ۱-۸ کتاب (و چهارضلعی <MathTex tex="v_6 v_7 v_9 v_8" />)، خروج از مرکز رئوس میانی <MathTex tex="v_5, v_6" /> برابر <MathTex tex="2" /> است و بیشترین فاصله میان <MathTex tex="v_1" /> تا <MathTex tex="v_8" /> برابر <MathTex tex="4" /> می‌شود؛ بنابراین <MathTex tex="\text{rad}(G)=2" />، <MathTex tex="\text{diam}(G)=4" /> و رئوس <MathTex tex="v_5" /> و <MathTex tex="v_6" /> <strong>مرکز گراف</strong> هستند. همچنین تفاوت <strong>بیشینه‌تر (Maximal)</strong> و <strong>بیشینه (Maximum)</strong> مهم است: هر مسیر بیشینه الزاماً بیشینه‌تر هست ولی برعکسش همواره درست نیست!
               </p>
             </div>
 
@@ -705,15 +807,16 @@ export function BookPageContent(props: BookPageProps) {
 
             <GraphFigureCard spec={LEC04_FIG2_Q1_Q2_Q3} />
             <GraphFigureCard spec={COMPLEMENT_C5} />
+            <GraphFigureCard spec={PETERSEN_GRAPH} />
             <ProofTheater proof={PROOFS.complementDiam} />
             <BipartiteColoringPuzzle bipartiteGraph={GRAPH_Q3} nonBipartiteGraph={GRAPH_C5} />
             <ProofTheater proof={PROOFS.bipartiteOddCycle} />
             <ProofTheater proof={PROOFS.regularBipartite} />
 
             <div className="callout callout-note">
-              <div className="callout-title">آشنایی خیلی کوتاه با اعمال گراف‌ها (§۱-۷ — خارج از حذفیات سنگین امتحان)</div>
+              <div className="callout-title">مرور خیلی کوتاه اعمال گراف‌ها (بخش ۱-۷ کتاب)</div>
               <p style={{ margin: 0 }}>
-                فقط برای آشنایی با نمادها: اجتماع <MathTex tex="G\cup H" /> (اجتماع رئوس و یال‌ها)، اشتراک <MathTex tex="G\cap H" />، پیوند <MathTex tex="G+H" /> (اتصال همه‌ی رئوس <MathTex tex="G" /> به همه‌ی رئوس <MathTex tex="H" />)، و ضرب دکارتی <MathTex tex="G\times H" /> (یال بین <MathTex tex="(g_1,h_1)" /> و <MathTex tex="(g_2,h_2)" /> وقتی یکی مساوی و دیگری مجاور باشد).
+                فقط برای آشنایی با نمادها: اجتماع <MathTex tex="G\cup H" />، اشتراک <MathTex tex="G\cap H" />، پیوند <MathTex tex="G+H" /> (اتصال همه‌ی رئوس <MathTex tex="G" /> به همه‌ی رئوس <MathTex tex="H" />)، و ضرب دکارتی <MathTex tex="G \square H" /> (مثلاً ابرمکعب <MathTex tex="Q_n = Q_{n-1} \square K_2" />).
               </p>
             </div>
           </div>
@@ -722,20 +825,11 @@ export function BookPageContent(props: BookPageProps) {
       case 7:
         return (
           <div className="prose">
-            <div className="callout callout-tip">
-              <div className="callout-title">روش کار با بانک تمرین‌های فصل ۱</div>
-              <p style={{ margin: 0 }}>
-                ابتدا روی کاغذ فکر کن؛ اگر گیر کردی <strong>راهنمایی ۱</strong> را باز کن، بعد <strong>راهنمایی ۲</strong> و در پایان پاسخ کامل تشریحی را ببین و تیک «حل کردم» را بزن!
-              </p>
-            </div>
-            {CH1_EXERCISES.map((ex) => (
-              <ExerciseCard
-                key={ex.id}
-                exercise={ex}
-                solved={solvedExercises.includes(ex.id)}
-                onToggleSolved={onToggleSolved}
-              />
-            ))}
+            <ExerciseBankPanel
+              exercises={CH1_EXERCISES}
+              solvedExercises={solvedExercises}
+              onToggleSolved={onToggleSolved}
+            />
           </div>
         );
 
@@ -743,10 +837,11 @@ export function BookPageContent(props: BookPageProps) {
         return (
           <div className="prose">
             <div className="callout callout-def">
-              <div className="callout-title">تعریف درخت و جنگل (جزوه‌ی ۶ · کتاب ص ۴۷)</div>
-              <p style={{ margin: 0 }}>
-                گراف همبندِ بدون دور را <strong>درخت (Tree)</strong> و گراف فاقد دور (نه لزوماً همبند) را <strong>جنگل (Forest)</strong> می‌نامیم. یعنی جنگل گرافی است که هر مؤلفه‌ی آن یک درخت است؛ پس برای جنگل با <MathTex tex="\omega" /> مؤلفه داریم <MathTex tex="|E(F)| = |V(F)| - \omega" />.
-              </p>
+              <div className="callout-title">تعریف درخت، جنگل و کرم ابریشم (Caterpillar) (جزوه‌ی ۶ · کتاب ص ۴۷-۴۹)</div>
+              <ul style={{ marginBottom: 0 }}>
+                <li><strong>درخت (Tree):</strong> گراف همبندِ بدون دور؛ و <strong>جنگل (Forest):</strong> گراف فاقد دور (نه لزوماً همبند). پس برای جنگل با <MathTex tex="\omega" /> مؤلفه داریم <MathTex tex="|E(F)| = |V(F)| - \omega" />.</li>
+                <li><strong>درخت کرم ابریشم (Caterpillar):</strong> درختی که با حذف همه‌ی برگ‌هایش، گراف باقی‌مانده یک <strong>مسیر</strong> (ستون فقرات) باشد.</li>
+              </ul>
             </div>
 
             <ProofTheater proof={PROOFS.treeUniquePath} />
@@ -759,11 +854,11 @@ export function BookPageContent(props: BookPageProps) {
         return (
           <div className="prose">
             <div className="callout callout-def">
-              <div className="callout-title">یال برشی، رأس برشی و درخت فراگیر</div>
+              <div className="callout-title">یال برشی، رأس برشی و درخت فراگیر (قضایای ۲-۲-۵ تا ۲-۲-۹ کتاب)</div>
               <ul>
                 <li><strong>یال برشی (Cut-edge / Bridge):</strong> یالی که با حذف آن <MathTex tex="\omega(G-e) > \omega(G)" /> شود.</li>
-                <li><strong>رأس برشی (Cut-vertex):</strong> رأسی که با حذف آن <MathTex tex="\omega(G-v) > \omega(G)" /> شود.</li>
-                <li><strong>درخت فراگیر (Spanning tree):</strong> زیرگراف فراگیری از <MathTex tex="G" /> که درخت باشد. هر گراف همبند حداقل یک درخت فراگیر دارد؛ پس <MathTex tex="|E(G)| \ge |V(G)| - 1" />.</li>
+                <li><strong>رأس برشی (Cut-vertex):</strong> رأسی که با حذف آن <MathTex tex="\omega(G-v) > \omega(G)" /> شود (قضیه‌ی ۲-۲-۶: اگر <MathTex tex="v" /> در گراف همبند رأس برشی باشد، در <MathTex tex="G-v" /> حداقل دو مؤلفه‌ی همبند داریم و برعکس).</li>
+                <li><strong>درخت فراگیر (Spanning tree):</strong> زیرگراف فراگیری از <MathTex tex="G" /> که درخت باشد. هر گراف همبند حداقل یک درخت فراگیر دارد (<MathTex tex="|E(G)| \ge |V(G)| - 1" />)؛ به عبارت دقیق‌تر <strong>قضیه‌ی ۲-۲-۷</strong>: <MathTex tex="G" /> همبند است اگر و تنها اگر درخت فراگیر داشته باشد، و <strong>قضیه‌ی ۲-۲-۹</strong>: در گراف همبندِ بدون دور، با افزودن هر یال جدید دقیقاً یک دور پدید می‌آید.</li>
               </ul>
             </div>
 
@@ -832,6 +927,18 @@ export function BookPageContent(props: BookPageProps) {
             </div>
 
             <ConnectivityG1ToG4Explorer />
+
+            <div className="callout callout-note">
+              <div className="callout-title">تکمله‌ی کتاب ص ۶۲–۶۶: مثال ۲-۴-۱ (<MathTex tex="\kappa'(K_n)=n-1" />)، قضیه‌ی ۲-۴-۳ و کاربرد سازمان‌ها</div>
+              <ul style={{ marginBottom: 0 }}>
+                <li><strong>همبندی موضعی (شکل ۲-۱۴ کتاب):</strong> در گراف <MathTex tex="K_n" /> بین هر دو رأسِ <MathTex tex="x,y" />، یک مسیر مستقیم طول ۱ و <MathTex tex="n-2" /> مسیر طول ۲ داریم؛ پس <MathTex tex="p(x,y)=n-1" /> و <MathTex tex="\kappa(K_n)=n-1" />.</li>
+                <li><strong>اثبات <MathTex tex="\kappa'(K_n)=n-1" /> (مثال ۲-۴-۱):</strong> واضح است <MathTex tex="\kappa'(K_n) \le n-1" />. اگر برش یالی مینیمم <MathTex tex="E'" /> گراف را به <MathTex tex="G_1" /> (<MathTex tex="k" /> رأس) و <MathTex tex="G_2" /> (<MathTex tex="n-k" /> رأس) بشکند، همه‌ی <MathTex tex="k(n-k)" /> یالِ بینشان در <MathTex tex="E'" /> هستند؛ چون <MathTex tex="k, n-k \ge 1" /> داریم <MathTex tex="k(n-k) - (n-1) = (k-1)(n-k-1) \ge 0" /> پس <MathTex tex="\kappa'(K_n)=n-1" />!</li>
+                <li><strong>قضیه‌ی ۲-۴-۳ (<MathTex tex="\kappa(G) \le \lfloor 2m/n \rfloor" />):</strong> از لم دست‌دادن <MathTex tex="\delta \le \frac{2m}{n}" />؛ پس با عددصحیح‌بودن <MathTex tex="\delta" /> و نامساوی ویتنی داریم <MathTex tex="\kappa \le \delta \le \lfloor 2m/n \rfloor" />.</li>
+                <li><strong>کاربرد دو ساختمان (ص ۶۵–۶۶):</strong> اگر بخش‌های یک سازمان در دو ساختمان طوری قرار گیرند که تردد بین‌ساختمانی کمینه شود، این مینیمم دقیقاً <strong>همبندی یالی <MathTex tex="\kappa'(G)" /></strong> است.</li>
+                <li><strong>مقایسه‌ی اثبات ویتنی:</strong> در جزوه‌ی تکمیلی استاد از <em>استقراء روی <MathTex tex="\kappa'=k" /></em> و افزودن یک سرِ یالِ <MathTex tex="e" /> به <MathTex tex="S" /> استفاده می‌شود؛ در کتاب (ص ۶۵) همین ایده مستقیماً با برش یالی <MathTex tex="E'" /> و ساخت <MathTex tex="U" /> ثابت شده است.</li>
+              </ul>
+            </div>
+
             <ConnectivityWhitneyLab />
             <CompareChallenge challenge={COMPARE_CHALLENGES.kappaVsKappaPrime} />
             <ProofTheater proof={PROOFS.whitneyInequality} />
@@ -842,19 +949,16 @@ export function BookPageContent(props: BookPageProps) {
         return (
           <div className="prose">
             <div className="callout callout-tip">
-              <div className="callout-title">بانک تمرین‌های فصل ۲ (کتاب ص ۶۶-۶۷ + تمرین‌های تحویلی جزوه‌های ۶ تا ۹)</div>
+              <div className="callout-title">بانک تمرین‌های فصل ۲ (کتاب ص ۶۶-۶۷ + جزوه‌های ۶ تا ۹ + بوندی و مورتی)</div>
               <p style={{ margin: 0 }}>
-                شامل مسئله‌ی ریل‌کشی شهرهای A..J، شمارش <MathTex tex="T(10,2)" />، گراف تمرین ۴، تمرین‌های تحویلی شکل ۵ و ۶ جزوه‌ی ۹، و مسائل همبندی.
+                شامل مسئله‌ی ریل‌کشی شهرهای A..J، شمارش <MathTex tex="T(10,2)" />، گراف تمرین ۴، تمرین‌های تحویلی شکل ۵ و ۶ جزوه‌ی ۹، مسائل همبندی و تمرین‌های سطح پیشرفته‌ی بوندی و مورتی.
               </p>
             </div>
-            {CH2_EXERCISES.map((ex) => (
-              <ExerciseCard
-                key={ex.id}
-                exercise={ex}
-                solved={solvedExercises.includes(ex.id)}
-                onToggleSolved={onToggleSolved}
-              />
-            ))}
+            <ExerciseBankPanel
+              exercises={CH2_EXERCISES}
+              solvedExercises={solvedExercises}
+              onToggleSolved={onToggleSolved}
+            />
           </div>
         );
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { CH2_EX4_GRAPH, DISTANCE_FIG_1_8, ISO_G, ISO_H } from '../../data/graphs';
 import {
   buildAdjacencyMatrix,
+  buildGraphFromGraphicSequence,
   buildIncidenceMatrix,
   checkBipartite,
   classifyWalk,
@@ -12,6 +14,7 @@ import {
   countSpanningTreesRecursive,
   findCutEdges,
   findCutVertices,
+  havelHakimiTrace,
   kruskalMST,
   pruferDecode,
   pruferEncode,
@@ -292,5 +295,46 @@ describe('Graph Algorithms — Midterm Syllabus Verification', () => {
     expect(mst.edges.length).toBe(9);
     // 60(DE) + 75(AD) + 77(GJ) + 89(BF) + 90(DH) + 95(BE) + 100(FG) + 105(FI) + 109(BC) = 800
     expect(mst.totalWeight).toBe(800);
+  });
+
+  it('11. Havel-Hakimi decision & graph realization (textbook Ex. 1-2-6 & Bondy-Murty Ex. 1.5.6)', () => {
+    const tGood = havelHakimiTrace([5, 3, 3, 3, 2, 2, 1, 1]);
+    expect(tGood.graphic).toBe(true);
+    const realized = buildGraphFromGraphicSequence([5, 3, 3, 3, 2, 2, 1, 1]);
+    expect(realized).not.toBeNull();
+    if (realized) {
+      const degs = Object.values(computeDegrees(realized.nodes, realized.edges)).sort((a, b) => b - a);
+      expect(degs).toEqual([5, 3, 3, 3, 2, 2, 1, 1]);
+    }
+
+    expect(havelHakimiTrace([3, 3, 2, 2, 2]).graphic).toBe(true);
+    expect(havelHakimiTrace([3, 3, 3, 1]).graphic).toBe(false);
+    expect(havelHakimiTrace([6, 6, 5, 4, 3, 3, 1]).graphic).toBe(false);
+  });
+
+  it('12. Textbook graph geometry checks: ISO_G/ISO_H bowtie, DISTANCE_FIG_1_8 (rad=2, diam=4), CH2_EX4_GRAPH center K5', () => {
+    // ISO_G & ISO_H: 5 vertices, 6 edges, uw adjacent in G (center w) but NOT in H (center x)
+    expect(ISO_G.nodes).toHaveLength(5);
+    expect(ISO_G.edges).toHaveLength(6);
+    expect(ISO_H.nodes).toHaveLength(5);
+    expect(ISO_H.edges).toHaveLength(6);
+    expect(ISO_G.edges.some((e) => (e.u === 'u' && e.v === 'w') || (e.u === 'w' && e.v === 'u'))).toBe(true);
+    expect(ISO_H.edges.some((e) => (e.u === 'u' && e.v === 'w') || (e.u === 'w' && e.v === 'u'))).toBe(false);
+    // f(u)=u, f(v)=v, f(z)=z, f(w)=x, f(x)=w maps E(G) bijectively onto E(H)
+    const f: Record<string, string> = { u: 'u', v: 'v', z: 'z', w: 'x', x: 'w' };
+    const norm = (a: string, b: string) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+    const mappedG = ISO_G.edges.map((e) => norm(f[e.u], f[e.v])).sort();
+    const edgesH = ISO_H.edges.map((e) => norm(e.u, e.v)).sort();
+    expect(mappedG).toEqual(edgesH);
+
+    // Textbook Fig 1-8: rad = 2, diam = 4
+    const dist = computeEccentricitiesRadiusDiameter(DISTANCE_FIG_1_8.nodes, DISTANCE_FIG_1_8.edges);
+    expect(dist.radius).toBe(2);
+    expect(dist.diameter).toBe(4);
+
+    // Ch.2 Ex.4 (p. 66): center {u, t, p1, p2, w} must form K5 (10 internal edges)
+    const centerIds = new Set(['u', 't', 'p1', 'p2', 'w']);
+    const centerEdges = CH2_EX4_GRAPH.edges.filter((e) => centerIds.has(e.u) && centerIds.has(e.v));
+    expect(centerEdges).toHaveLength(10);
   });
 });

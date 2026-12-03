@@ -50,6 +50,18 @@ export const CHEAT_SHEET_ROWS: {
   },
   {
     chapter: 'ch1',
+    concept: 'الگوریتم هاول-حکیمی (دنباله‌ی گرافی)',
+    formulaTex: 'd \\text{ گرافی} \\iff (d_2-1,\\dots,d_{d_1+1}-1, d_{d_1+2},\\dots,d_n) \\text{ گرافی}',
+    keyNote: 'قبل از کاهش، بررسی کن: همه‌ی درجات $\\le n-1$ و مجموع درجات زوج باشد.',
+  },
+  {
+    chapter: 'ch1',
+    concept: 'ماکسیمم (Maximum) در برابر ماکسیمال (Maximal)',
+    formulaTex: '\\text{ماکسیمم} \\implies \\text{ماکسیمال}, \\qquad \\text{ماکسیمال} \\not\\Rightarrow \\text{ماکسیمم}',
+    keyNote: 'ماکسیمال یعنی نتوان ادامه‌اش داد؛ ماکسیمم یعنی بیشترین اندازه‌ی ممکن در کل گراف.',
+  },
+  {
+    chapter: 'ch1',
     concept: 'مکمل و قطر',
     formulaTex: '\\operatorname{diam}(G) \\ge 3 \\implies \\operatorname{diam}(G^c) \\le 3',
     keyNote: 'برای گراف خودمکمل، $n \\equiv 0$ یا $1 \\pmod 4$.',
@@ -74,8 +86,8 @@ export const CHEAT_SHEET_ROWS: {
   },
   {
     chapter: 'ch2',
-    concept: 'قضیه‌ی کیلی (پرفر)',
-    formulaTex: '\\tau(K_n) = n^{n-2}',
+    concept: 'قضیه‌ی کیلی (پرفر) و $K_n - e$',
+    formulaTex: '\\tau(K_n) = n^{n-2}, \\qquad \\tau(K_n - e) = (n-2)n^{n-3}',
     keyNote: 'تناظر یک‌به‌یک با دنباله‌های $(n-2)$-تایی از $\\{1,\\dots,n\\}$.',
   },
   {
@@ -210,6 +222,16 @@ export const FLASHCARDS: FlashcardSpec[] = [
     backTex: '\\tau(G) = (-1)^{s+t}\\det(Q^*)',
     goldenHook: 'جمع هر سطر و هر ستون $Q$ همیشه صفر است!',
     pageId: 11,
+  },
+  {
+    id: 'fc13',
+    chapter: 'ch1',
+    frontTitle: 'ترفند جابه‌جایی یال در هاول-حکیمی',
+    frontPrompt: 'اگر دنباله گرافی باشد ولی $v_1$ به یکی از $d_1$ رأسِ بزرگ‌تر بعدی ($v_j$) وصل نباشد چطور درستش می‌کنیم؟',
+    backSummary: 'رأسی مثل $v_k$ هست که $v_1v_k \\in E$ است و چون $\\deg(v_j)\\ge\\deg(v_k)$، رأسی مثل $v_t$ هست که به $v_j$ وصل است ولی به $v_k$ نه؛ جای $(v_1v_k, v_jv_t)$ را با $(v_1v_j, v_kv_t)$ عوض می‌کنیم!',
+    backTex: 'v_1v_k, v_jv_t \\mapsto v_1v_j, v_kv_t',
+    goldenHook: 'جابه‌جایی یال درجه‌ها را تغییر نمی‌دهد ولی همسایگان $v_1$ را اصلاح می‌کند!',
+    pageId: 2,
   },
 ];
 

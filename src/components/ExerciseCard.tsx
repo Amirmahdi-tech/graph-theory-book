@@ -12,14 +12,20 @@ interface ExerciseCardProps {
 }
 
 export function ExerciseCard({ exercise, solved, onToggleSolved }: ExerciseCardProps) {
-  const { openGraph3D } = usePopUp3D();
+  const { openGraph3D, openCompare3D } = usePopUp3D();
   const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0);
   const [showSolution, setShowSolution] = useState(false);
+  const isAdvanced = exercise.level === 'advanced';
 
   return (
-    <article className="exercise-card">
+    <article className={`exercise-card ${isAdvanced ? 'exercise-card-advanced' : ''}`}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.45rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+          {isAdvanced ? (
+            <span className="badge badge-clay">سطح پیشرفته · بوندی و مورتی</span>
+          ) : (
+            <span className="badge badge-teal">منبع اصلی فارسی</span>
+          )}
           <span className="badge badge-lapis">{exercise.source}</span>
           <strong>
             <RichMathText text={exercise.title} />
@@ -41,8 +47,13 @@ export function ExerciseCard({ exercise, solved, onToggleSolved }: ExerciseCardP
       </p>
       {exercise.promptTex && <MathTex tex={exercise.promptTex} block />}
 
-      {exercise.graphSpec && (
-        <GraphFigureCard spec={exercise.graphSpec} compact />
+      {exercise.graphSpec && exercise.secondGraphSpec ? (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '0.75rem' }}>
+          <GraphFigureCard spec={exercise.graphSpec} compact />
+          <GraphFigureCard spec={exercise.secondGraphSpec} compact />
+        </div>
+      ) : (
+        exercise.graphSpec && <GraphFigureCard spec={exercise.graphSpec} compact />
       )}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginTop: '0.65rem' }}>
@@ -75,15 +86,34 @@ export function ExerciseCard({ exercise, solved, onToggleSolved }: ExerciseCardP
           {showSolution ? 'پنهان‌کردن پاسخ' : 'نمایش پاسخ کامل'}
         </button>
 
-        {exercise.graphSpec && (
+        {exercise.graphSpec && exercise.secondGraphSpec ? (
           <button
             type="button"
             className="btn-popup-3d"
-            onClick={() => openGraph3D(exercise.graphSpec!)}
+            onClick={() =>
+              openCompare3D(
+                exercise.graphSpec!,
+                exercise.secondGraphSpec!,
+                'گراف اول',
+                'گراف دوم',
+                exercise.title
+              )
+            }
           >
             <Box size={16} />
-            تجسم ۳بعدی
+            مقایسه‌ی ۳بعدی دو گراف
           </button>
+        ) : (
+          exercise.graphSpec && (
+            <button
+              type="button"
+              className="btn-popup-3d"
+              onClick={() => openGraph3D(exercise.graphSpec!)}
+            >
+              <Box size={16} />
+              تجسم ۳بعدی
+            </button>
+          )
         )}
       </div>
 

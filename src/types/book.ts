@@ -3,6 +3,7 @@ import type { GraphSpec } from './graph';
 export interface ExerciseSpec {
   id: string;
   source: string;
+  level?: 'core' | 'advanced';
   title: string;
   prompt: string;
   promptTex?: string;
@@ -11,6 +12,7 @@ export interface ExerciseSpec {
   solutionText: string;
   solutionTex?: string;
   graphSpec?: GraphSpec;
+  secondGraphSpec?: GraphSpec;
 }
 
 export interface CompareChallengeSpec {

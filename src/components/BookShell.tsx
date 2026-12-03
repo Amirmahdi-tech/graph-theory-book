@@ -208,6 +208,42 @@ export function BookShell({
             </div>
           ))}
         </nav>
+
+        <div className="toc-mobile-tools" aria-label="ابزارهای نمایش و نشانک در موبایل">
+          <button
+            type="button"
+            className={`icon-btn ${isBookMode ? 'active' : ''}`}
+            onClick={() => {
+              onToggleViewMode();
+              setDrawerOpen(false);
+            }}
+          >
+            {isBookMode ? <BookOpen size={16} /> : <FileText size={16} />}
+            <span>{isBookMode ? 'نمای کتابی' : 'نمای سریع'}</span>
+          </button>
+          <button
+            type="button"
+            className={`icon-btn ${isBookmarked ? 'active' : ''}`}
+            onClick={() => onToggleBookmark(state.currentPage)}
+          >
+            <Bookmark size={16} fill={isBookmarked ? 'currentColor' : 'none'} />
+            <span>{isBookmarked ? 'حذف نشانک' : 'نشانک'}</span>
+          </button>
+          <button type="button" className="icon-btn" onClick={onCycleFontScale}>
+            <span>اندازه فونت (Aa)</span>
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => {
+              setDrawerOpen(false);
+              onCloseToCover();
+            }}
+          >
+            <RotateCcw size={15} />
+            <span>جلد کتاب</span>
+          </button>
+        </div>
       </aside>
 
       <div className="book-main">
@@ -238,7 +274,7 @@ export function BookShell({
           <div className="topbar-left">
             <button
               type="button"
-              className={`icon-btn ${isBookMode ? 'active' : ''}`}
+              className={`icon-btn hide-sm-toolbar ${isBookMode ? 'active' : ''}`}
               aria-label="تغییر نمای کتابی و مطالعه‌ی سریع"
               title={isBookMode ? 'تغییر به نمای مطالعه‌ی سریع' : 'تغییر به نمای کتاب واقعی'}
               onClick={onToggleViewMode}
@@ -249,7 +285,7 @@ export function BookShell({
 
             <button
               type="button"
-              className="icon-btn"
+              className="icon-btn hide-sm-toolbar"
               aria-label="نمایش جلد کتاب"
               title="بستن کتاب و نمایش جلد سخت"
               onClick={onCloseToCover}
@@ -260,7 +296,7 @@ export function BookShell({
 
             <button
               type="button"
-              className={`icon-btn ${isBookmarked ? 'active' : ''}`}
+              className={`icon-btn hide-sm-toolbar ${isBookmarked ? 'active' : ''}`}
               aria-label="نشانک صفحه"
               onClick={() => onToggleBookmark(state.currentPage)}
             >
@@ -268,7 +304,7 @@ export function BookShell({
             </button>
             <button
               type="button"
-              className="icon-btn hide-xs-btn"
+              className="icon-btn hide-sm-toolbar"
               aria-label="تغییر اندازه‌ی فونت"
               onClick={onCycleFontScale}
             >
@@ -349,7 +385,7 @@ export function BookShell({
                         </div>
                         <h2 className="page-title">پایان دفتر میان‌ترم · آماده‌ی ۲۰ گرفتن!</h2>
                         <p className="page-lead">
-                          تمام مطالب فصل اول و دوم و ۱۵ برهان اصلی امتحان با تئاتر سه‌بعدی مرور شد.
+                          تمام مطالب فصل اول و دوم و ۱۶ برهان اصلی امتحان با تئاتر سه‌بعدی مرور شد.
                         </p>
                         <div className="callout callout-tip" style={{ marginTop: '1.2rem' }}>
                           <div className="callout-title">کارنامه‌ی مطالعه‌ی شما</div>
@@ -411,7 +447,7 @@ export function BookShell({
             onClick={handleTurnPrev}
           >
             <ChevronRight size={17} />
-            {isSpreadDesktop ? 'ورق قبل' : 'صفحه‌ی قبل'}
+            <span>{isSpreadDesktop ? 'ورق قبل' : <><span className="hide-xs">صفحه‌ی </span>قبل</>}</span>
           </button>
 
           <span className="page-counter">
@@ -428,7 +464,7 @@ export function BookShell({
             disabled={isSpreadDesktop ? rightPageId >= 14 : state.currentPage >= 14}
             onClick={handleTurnNext}
           >
-            {isSpreadDesktop ? 'ورق بعد' : 'صفحه‌ی بعد'}
+            <span>{isSpreadDesktop ? 'ورق بعد' : <><span className="hide-xs">صفحه‌ی </span>بعد</>}</span>
             <ChevronLeft size={17} />
           </button>
         </footer>

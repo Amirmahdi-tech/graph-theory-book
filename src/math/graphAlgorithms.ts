@@ -751,3 +751,138 @@ export function kruskalMST(
 
   return { totalWeight, edges: chosen, steps };
 }
+
+export interface HavelHakimiStep {
+  before: number[];
+  removed: number;
+  after: number[];
+  valid: boolean;
+  reason?: string;
+}
+
+/**
+ * Traces the Havel-Hakimi graphic-sequence reduction algorithm step-by-step
+ * (Theorem 1-2-5, Textbook p. 16-17).
+ */
+export function havelHakimiTrace(input: number[]): {
+  graphic: boolean;
+  steps: HavelHakimiStep[];
+  reason: string;
+} {
+  if (input.length === 0) {
+    return { graphic: false, steps: [], reason: 'دنباله نمی‌تواند تهی باشد.' };
+  }
+  const n = input.length;
+  if (input.some((d) => !Number.isInteger(d) || d < 0)) {
+    return { graphic: false, steps: [], reason: 'تمام درجات باید اعداد صحیح نامنفی باشند.' };
+  }
+  if (input.some((d) => d > n - 1)) {
+    return {
+      graphic: false,
+      steps: [],
+      reason: `در گراف ساده‌ی ${n} رأسی، هیچ درجه‌ای نمی‌تواند از ${n - 1} بیشتر باشد.`,
+    };
+  }
+  const sum = input.reduce((a, b) => a + b, 0);
+  if (sum % 2 !== 0) {
+    return {
+      graphic: false,
+      steps: [],
+      reason: `مجموع درجات (${sum}) فرد است؛ طبق لم دست‌دادن دنباله گرافی نیست.`,
+    };
+  }
+
+  const steps: HavelHakimiStep[] = [];
+  let cur = [...input].sort((a, b) => b - a);
+
+  while (cur.some((x) => x > 0)) {
+    const before = [...cur];
+    const d1 = before[0];
+    const tail = before.slice(1);
+    if (d1 > tail.length) {
+      steps.push({
+        before,
+        removed: d1,
+        after: tail,
+        valid: false,
+        reason: `رأس اول درجه‌ی ${d1} دارد ولی فقط ${tail.length} رأس دیگر باقی مانده است.`,
+      });
+      return { graphic: false, steps, reason: 'درجه‌ی بیش از تعداد رئوس باقی‌مانده رخ داد.' };
+    }
+    const after = tail.map((val, idx) => (idx < d1 ? val - 1 : val));
+    if (after.some((v) => v < 0)) {
+      steps.push({
+        before,
+        removed: d1,
+        after,
+        valid: false,
+        reason: 'پس از کسر ۱ واحد، درجه‌ی منفی ایجاد شد.',
+      });
+      return { graphic: false, steps, reason: 'درجه‌ی منفی پس از کاهش تولید شد ← دنباله گرافی نیست.' };
+    }
+    const sortedAfter = [...after].sort((a, b) => b - a);
+    steps.push({
+      before,
+      removed: d1,
+      after: sortedAfter,
+      valid: true,
+    });
+    cur = sortedAfter;
+  }
+
+  return {
+    graphic: true,
+    steps,
+    reason: 'تمامی اعداد به صفر رسیدند؛ بنابراین دنباله حتماً گرافی است.',
+  };
+}
+
+/**
+ * Constructs a canonical simple graph realizing a graphic degree sequence
+ * by pairing each vertex with the top `d1` remaining degree vertices.
+ */
+export function buildGraphFromGraphicSequence(
+  input: number[]
+): { nodes: GraphNode[]; edges: GraphEdge[] } | null {
+  const check = havelHakimiTrace(input);
+  if (!check.graphic) return null;
+
+  const n = input.length;
+  const items = input.map((deg, idx) => ({
+    id: `v${idx + 1}`,
+    deg,
+  }));
+
+  const edges: GraphEdge[] = [];
+  let eIdx = 1;
+
+  while (true) {
+    items.sort((a, b) => b.deg - a.deg);
+    const first = items.shift();
+    if (!first || first.deg === 0) break;
+    for (let i = 0; i < first.deg; i++) {
+      items[i].deg -= 1;
+      edges.push({
+        id: `hh_e${eIdx++}`,
+        u: first.id,
+        v: items[i].id,
+      });
+    }
+  }
+
+  const nodes: GraphNode[] = input.map((d, i) => {
+    const a = (2 * Math.PI * i) / n - Math.PI / 2;
+    return {
+      id: `v${i + 1}`,
+      label: `v${i + 1} (${d})`,
+      x2d: Math.round(180 + Math.cos(a) * 110),
+      y2d: Math.round(112 + Math.sin(a) * 80),
+      x3d: Number((Math.cos(a) * 2.1).toFixed(2)),
+      y3d: Number((Math.sin(a * 1.5) * 0.45).toFixed(2)),
+      z3d: Number((Math.sin(a) * 1.8).toFixed(2)),
+      group: i === 0 ? 'gold' : 'lapis',
+    };
+  });
+
+  return { nodes, edges };
+}

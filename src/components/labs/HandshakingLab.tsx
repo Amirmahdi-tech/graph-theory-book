@@ -110,11 +110,9 @@ export function HandshakingLab() {
             const v = INITIAL_NODES.find((n) => n.id === e.v)!;
             if (e.isLoop || e.u === e.v) {
               return (
-                <circle
+                <path
                   key={e.id}
-                  cx={u.x2d}
-                  cy={u.y2d - 22}
-                  r={15}
+                  d={`M ${u.x2d} ${u.y2d} C ${u.x2d - 24} ${u.y2d - 44}, ${u.x2d + 24} ${u.y2d - 44}, ${u.x2d} ${u.y2d}`}
                   fill="none"
                   stroke="var(--clay)"
                   strokeWidth={2.4}
