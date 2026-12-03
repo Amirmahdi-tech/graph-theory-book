@@ -128,7 +128,8 @@ export class Graph3DEngine {
     // Phones/tablets: cap the pixel ratio and use the cheaper PCF shadow filter
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.coarsePointer ? 1.5 : 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = this.coarsePointer ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    // PCFSoftShadowMap was removed in three r18x (it logs a warning and falls back); use PCFShadowMap directly
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.06;
 
@@ -1679,6 +1680,9 @@ export class Graph3DEngine {
     }
     this.controls.dispose();
     this.renderer.dispose();
+    // Release the GL context right away; browsers cap live WebGL contexts (~16) and opening
+    // many pop-ups in one session would otherwise lose the oldest context.
+    this.renderer.forceContextLoss();
   }
 }
 

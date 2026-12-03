@@ -10,7 +10,10 @@ import {
   Layers,
   Menu,
   Moon,
+  MoreHorizontal,
   RotateCcw,
+  ArrowUp,
+  Type,
   Sun,
   X,
 } from 'lucide-react';
@@ -55,6 +58,8 @@ export function BookShell({
   const flipTimerRef = useRef<number | null>(null);
   // Mobile: hide the bottom page bar while scrolling down (more room to read), show it on scroll up
   const [navHidden, setNavHidden] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [showTop, setShowTop] = useState(false);
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(max-width: 767px)');
@@ -71,6 +76,7 @@ export function BookShell({
         else if (dy > 14) setNavHidden(true);
         else if (dy < -10) setNavHidden(false);
         if (Math.abs(dy) > 10) lastY = y;
+        setShowTop(mq.matches && y > window.innerHeight * 1.5);
       });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -79,7 +85,18 @@ export function BookShell({
       if (raf) window.cancelAnimationFrame(raf);
     };
   }, []);
-  useEffect(() => setNavHidden(false), [state.currentPage]);
+  useEffect(() => {
+    setNavHidden(false);
+    setToolsOpen(false);
+  }, [state.currentPage]);
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setToolsOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [toolsOpen]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -165,7 +182,7 @@ export function BookShell({
   ];
 
   return (
-    <div className={`app-shell ${isBookMode ? 'mode-book' : 'mode-study'}`}>
+    <div className={`app-shell ${isBookMode ? 'mode-book' : 'mode-study'} ${navHidden ? 'chrome-hidden' : ''}`}>
       <div
         className={`toc-backdrop ${drawerOpen ? 'open' : ''}`}
         aria-hidden="true"
@@ -495,6 +512,84 @@ export function BookShell({
           )}
         </main>
 
+        {/* Mobile: back-to-top floating button */}
+        <button
+          type="button"
+          className={`fab-top ${showTop && !navHidden ? 'show' : ''}`}
+          aria-label="برگشت به بالای صفحه"
+          tabIndex={showTop ? 0 : -1}
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          <ArrowUp size={20} />
+        </button>
+
+        {/* Mobile: quick tools bottom sheet */}
+        <div className={`sheet-backdrop ${toolsOpen ? 'open' : ''}`} aria-hidden="true" onClick={() => setToolsOpen(false)} />
+        <div
+          className={`tools-sheet ${toolsOpen ? 'open' : ''}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="ابزارهای سریع"
+          aria-hidden={!toolsOpen}
+        >
+          <div className="tools-sheet-grip" aria-hidden="true" />
+          <div className="tools-sheet-title">ابزارهای سریع</div>
+          <div className="tools-grid">
+            <button type="button" className={`tool-tile ${isBookmarked ? 'active' : ''}`} tabIndex={toolsOpen ? 0 : -1} onClick={() => onToggleBookmark(state.currentPage)}>
+              <Bookmark size={20} fill={isBookmarked ? 'currentColor' : 'none'} />
+              <span>{isBookmarked ? 'حذف نشانک' : 'نشانک این صفحه'}</span>
+            </button>
+            <button type="button" className="tool-tile" tabIndex={toolsOpen ? 0 : -1} onClick={onToggleTheme}>
+              {state.theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+              <span>{state.theme === 'dark' ? 'حالت روز' : 'حالت شب'}</span>
+            </button>
+            <button type="button" className="tool-tile" tabIndex={toolsOpen ? 0 : -1} onClick={onCycleFontScale} aria-label="تغییر اندازه‌ی فونت">
+              <Type size={20} />
+              <span>اندازه‌ی متن ×{fa(String(state.fontScale))}</span>
+            </button>
+            <button type="button" className={`tool-tile ${isBookMode ? 'active' : ''}`} tabIndex={toolsOpen ? 0 : -1} onClick={onToggleViewMode}>
+              {isBookMode ? <BookOpen size={20} /> : <FileText size={20} />}
+              <span>{isBookMode ? 'نمای کتابی' : 'نمای سریع'}</span>
+            </button>
+            {onToggleLiteMode && (
+              <button
+                type="button"
+                className={`tool-tile ${state.liteMode ? 'active' : ''}`}
+                aria-pressed={state.liteMode}
+                tabIndex={toolsOpen ? 0 : -1}
+                onClick={onToggleLiteMode}
+              >
+                {state.liteMode ? <Layers size={20} /> : <Box size={20} />}
+                <span>{state.liteMode ? 'سبک ۲بعدی: روشن' : 'حالت سبک ۲بعدی'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="tool-tile"
+              tabIndex={toolsOpen ? 0 : -1}
+              onClick={() => {
+                setToolsOpen(false);
+                navigateWithFlip(LAST_PAGE);
+              }}
+            >
+              <Flame size={20} />
+              <span>مرور شب امتحان</span>
+            </button>
+            <button
+              type="button"
+              className="tool-tile"
+              tabIndex={toolsOpen ? 0 : -1}
+              onClick={() => {
+                setToolsOpen(false);
+                onCloseToCover();
+              }}
+            >
+              <RotateCcw size={20} />
+              <span>جلد کتاب</span>
+            </button>
+          </div>
+        </div>
+
         <footer className={`page-nav-bar ${navHidden ? 'nav-hidden' : ''}`}>
           <div
             className="page-nav-progress"
@@ -504,29 +599,53 @@ export function BookShell({
           <button
             type="button"
             className="nav-turn-btn"
+            aria-label="صفحه‌ی قبل"
             disabled={isSpreadDesktop ? rightPageId <= 0 : state.currentPage <= 0}
             onClick={handleTurnPrev}
           >
-            <ChevronRight size={17} />
-            <span>{isSpreadDesktop ? 'ورق قبل' : <><span className="hide-xs">صفحه‌ی </span>قبل</>}</span>
+            <ChevronRight size={18} />
+            <span className="nav-turn-label">{isSpreadDesktop ? 'ورق قبل' : <><span className="hide-xs">صفحه‌ی </span>قبل</>}</span>
+          </button>
+
+          <button
+            type="button"
+            className="dock-btn dock-only"
+            aria-label="فهرست صفحات"
+            aria-expanded={drawerOpen}
+            onClick={() => setDrawerOpen(true)}
+          >
+            <Menu size={19} />
+            <span>فهرست</span>
           </button>
 
           <span className="page-counter">
             {isSpreadDesktop
               ? leftPageId !== null
-                ? `صفحات ${rightPageId} و ${leftPageId} از ${fa(LAST_PAGE)}`
+                ? `صفحات ${fa(rightPageId)} و ${fa(leftPageId)} از ${fa(LAST_PAGE)}`
                 : `صفحه ${fa(LAST_PAGE)} از ${fa(LAST_PAGE)} (پایان)`
-              : `صفحه ${state.currentPage} از ${fa(LAST_PAGE)}`}
+              : <><strong>{fa(state.currentPage)}</strong><span className="page-counter-of"> از {fa(LAST_PAGE)}</span></>}
           </span>
 
           <button
             type="button"
+            className={`dock-btn dock-only ${toolsOpen ? 'active' : ''}`}
+            aria-label="ابزارهای سریع"
+            aria-expanded={toolsOpen}
+            onClick={() => setToolsOpen((o) => !o)}
+          >
+            <MoreHorizontal size={19} />
+            <span>ابزار</span>
+          </button>
+
+          <button
+            type="button"
             className="nav-turn-btn primary"
+            aria-label="صفحه‌ی بعد"
             disabled={isSpreadDesktop ? rightPageId + 2 > LAST_PAGE : state.currentPage >= LAST_PAGE}
             onClick={handleTurnNext}
           >
-            <span>{isSpreadDesktop ? 'ورق بعد' : <><span className="hide-xs">صفحه‌ی </span>بعد</>}</span>
-            <ChevronLeft size={17} />
+            <span className="nav-turn-label">{isSpreadDesktop ? 'ورق بعد' : <><span className="hide-xs">صفحه‌ی </span>بعد</>}</span>
+            <ChevronLeft size={18} />
           </button>
         </footer>
       </div>

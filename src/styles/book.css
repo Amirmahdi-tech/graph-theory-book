@@ -2393,3 +2393,191 @@
   .popup-lift-label { position: static; box-shadow: none; }
 }
 .selfrun-tree g[role='button']:focus { outline: none; }
+
+/* ==========================================================
+   v7 Mobile: floating dock, quick-tools sheet, back-to-top FAB
+   ========================================================== */
+.dock-only,
+.fab-top,
+.tools-sheet,
+.sheet-backdrop { display: none; }
+.page-counter strong { font-weight: 800; color: var(--ink); }
+
+@media (max-width: 767px) {
+  .app-shell { --dock-h: 62px; }
+
+  /* topbar slides away with the dock while reading */
+  .topbar { transition: transform 0.25s var(--ease); height: 50px; }
+  .chrome-hidden .topbar { transform: translateY(-100%); }
+
+  .book-viewport,
+  .book-viewport-physical { padding-bottom: calc(var(--dock-h) + 1.6rem + env(safe-area-inset-bottom)); }
+
+  /* floating pill dock */
+  .page-nav-bar {
+    left: 0.6rem !important;
+    right: 0.6rem !important;
+    bottom: calc(0.6rem + env(safe-area-inset-bottom)) !important;
+    height: var(--dock-h);
+    padding: 0.4rem !important;
+    border: 1px solid var(--line-2);
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--paper-hi) 86%, transparent);
+    backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    box-shadow: 0 14px 34px -12px rgba(14, 18, 26, 0.42), 0 2px 6px rgba(14, 18, 26, 0.08);
+    gap: 0.3rem !important;
+    overflow: hidden;
+  }
+  .page-nav-bar.nav-hidden { transform: translateY(calc(100% + 1.2rem)); }
+  .page-nav-progress { top: auto; bottom: 0; right: 14px; max-width: calc(100% - 28px); height: 3px; }
+
+  .nav-turn-btn {
+    min-height: 50px;
+    min-width: 50px;
+    padding: 0 0.7rem !important;
+    border-radius: 16px;
+    justify-content: center;
+    font-size: 0.86rem;
+  }
+  .dock-only { display: inline-flex; }
+  .dock-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 50px;
+    border: none;
+    border-radius: 16px;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 0.68rem;
+    font-weight: 700;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+  }
+  .dock-btn.active { background: var(--lapis-soft); color: var(--lapis); }
+  .page-counter {
+    flex: 0 0 auto;
+    min-width: 54px;
+    text-align: center;
+    font-size: 0.78rem !important;
+    line-height: 1.1;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .page-counter strong { font-size: 1.15rem; }
+  .page-counter-of { color: var(--ink-3); font-weight: 600; font-size: 0.72rem; }
+
+  /* back-to-top FAB */
+  .fab-top {
+    display: inline-flex;
+    position: fixed;
+    left: 0.9rem;
+    bottom: calc(var(--dock-h) + 1.4rem + env(safe-area-inset-bottom));
+    z-index: 19;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid var(--line-2);
+    background: var(--paper-hi);
+    color: var(--lapis);
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 20px -8px rgba(14, 18, 26, 0.45);
+    opacity: 0;
+    transform: translateY(12px) scale(0.9);
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s var(--ease);
+  }
+  .fab-top.show { opacity: 1; transform: none; pointer-events: auto; }
+
+  /* quick tools bottom sheet */
+  .sheet-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(14, 18, 26, 0.42);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+  .tools-sheet {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 41;
+    background: var(--paper-hi);
+    border-radius: 22px 22px 0 0;
+    border-top: 1px solid var(--line-2);
+    padding: 0.5rem 0.9rem calc(1rem + env(safe-area-inset-bottom));
+    box-shadow: 0 -16px 40px -16px rgba(14, 18, 26, 0.45);
+    transform: translateY(105%);
+    visibility: hidden;
+    transition: transform 0.28s var(--ease), visibility 0.28s;
+  }
+  .tools-sheet.open { transform: none; visibility: visible; }
+  .tools-sheet-grip { width: 42px; height: 5px; border-radius: 3px; background: var(--line-2); margin: 0.2rem auto 0.6rem; }
+  .tools-sheet-title { font-weight: 800; font-size: 0.95rem; margin-bottom: 0.65rem; }
+  .tools-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .tool-tile {
+    min-height: 78px;
+    border-radius: 16px;
+    border: 1px solid var(--line-2);
+    background: var(--paper);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 0.45rem 0.3rem;
+    text-align: center;
+    line-height: 1.35;
+  }
+  .tool-tile.active { background: var(--teal-soft); border-color: var(--teal); color: var(--teal); }
+
+  /* topbar on phones: only menu + title + theme; the rest lives in the dock tools */
+  .topbar .topbar-left .icon-btn[aria-label='مرور شب امتحان'] { display: none; }
+}
+
+@media (max-width: 359px) {
+  .dock-btn span { display: none; }
+  .nav-turn-label { display: none; }
+  .tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-nav-bar, .topbar, .tools-sheet, .fab-top { transition: none !important; }
+}
+
+/* Debug fixes (v7): flex children with long block math used to grow past the card
+   (min-width:auto), pushing theorem titles off-screen on phones. */
+.proof-header > *,
+.figure-top > *,
+.lab-header > *,
+.callout > *,
+.challenge-card > * { min-width: 0; max-width: 100%; }
+.figure-subtitle .math-inline,
+.toc-item-title .math-inline {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: middle;
+  scrollbar-width: none;
+}
+@media (pointer: coarse) {
+  input[type='range'] { height: 36px; min-width: 120px; accent-color: var(--lapis); }
+  input[type='range']::-webkit-slider-thumb { width: 26px; height: 26px; }
+  input[type='range']::-moz-range-thumb { width: 26px; height: 26px; }
+}
+@media (max-width: 767px) {
+  .tools-grid .tool-tile:last-child:nth-child(3n + 1) { grid-column: 1 / -1; min-height: 52px; flex-direction: row; }
+}
