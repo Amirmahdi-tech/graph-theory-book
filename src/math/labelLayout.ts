@@ -23,6 +23,11 @@ export interface LabelEdgeInput {
    * sliding along the edge may also be nudged perpendicular to it.
    */
   normalAt?: (t: number) => Point;
+  /**
+   * Optional explicit candidate list (overrides pointAt/normalAt sampling),
+   * e.g. 3D world positions already projected to screen pixels.
+   */
+  explicitCandidates?: readonly { t: number; offset: number; point: Point; pref?: number }[];
 }
 
 export interface LabelObstacle {
@@ -104,6 +109,14 @@ export function layoutEdgeLabelPlacements(
 
   type Cand = { t: number; offset: number; point: Point; pref: number };
   const cands: Cand[][] = edges.map((e) => {
+    if (e.explicitCandidates && e.explicitCandidates.length > 0) {
+      return e.explicitCandidates.map((c) => ({
+        t: c.t,
+        offset: c.offset,
+        point: c.point,
+        pref: c.pref ?? Math.abs(c.t - 0.5) * 0.02 + 0.06 * Math.abs(c.offset),
+      }));
+    }
     const list: Cand[] = baseTs.map((t) => ({
       t,
       offset: 0,
@@ -151,10 +164,10 @@ export function layoutEdgeLabelPlacements(
       const current = costAt(i, choice[i]);
       if (current <= 1e-9) continue;
       let best = choice[i];
-      let bestScore = current + cands[i][choice[i]].pref * scale * scale;
+      let bestScore = current + cands[i][choice[i]].pref * scale;
       for (let ci = 0; ci < cands[i].length; ci++) {
         if (ci === choice[i]) continue;
-        const score = costAt(i, ci) + cands[i][ci].pref * scale * scale;
+        const score = costAt(i, ci) + cands[i][ci].pref * scale;
         if (score < bestScore - 1e-9) {
           bestScore = score;
           best = ci;

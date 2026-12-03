@@ -11,7 +11,10 @@ export interface NodeVisual {
   basePos: THREE.Vector3;
   flatPos: THREE.Vector3;
   dragOffset: THREE.Vector3;
+  /** Pop-up rise start time (s) */
   popDelay: number;
+  /** Current pop-up lift 0..~1.08 (spring overshoot) */
+  popLift: number;
   currentPos: THREE.Vector3;
   targetPos: THREE.Vector3;
   currentScale: number;
@@ -52,6 +55,14 @@ export interface EdgeVisual {
   drawDelay: number;
   wasHidden: boolean;
   totalIndexCount: number;
+  /** Pop-up unfold start time (s) */
+  popStart: number;
+  /** Pop-up unfold fraction 0..1 (multiplies currentDraw) */
+  popDraw: number;
+  /** Last built link-edge curve (used for label layout) */
+  curve?: THREE.Curve<THREE.Vector3>;
+  /** True once the label layout positioned this label */
+  labelPlaced?: boolean;
 }
 
 export interface CutBurstVisual {
