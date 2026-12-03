@@ -1,355 +1,23 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { formatMathLabel } from '../math/formatLabel';
+import type { GraphAnimationStep, GraphEdge, GraphSpec } from '../types/graph';
+import { easeOutBack } from './animation';
+import { BOOK_SURFACE_Y, StorybookStage } from './book';
+import { AnchoredLoopCurve, buildEdgeCurve } from './curves';
+import { createTextSprite } from './labels';
+import { DARK_PALETTE, LIGHT_PALETTE, groupToColor, type Palette, type ThemeMode } from './palette';
 import type {
-  GraphAnimationStep,
-  GraphEdge,
-  GraphNode,
-  GraphSpec,
-  SemanticColorGroup,
-} from '../types/graph';
+  CutBurstVisual,
+  EdgeVisual,
+  NodeVisual,
+  PartitionHaloVisual,
+  StepBadgeVisual,
+} from './visuals';
 
-export type ThemeMode = 'light' | 'dark';
-
-interface Palette {
-  defaultNode: number;
-  lapis: number;
-  gold: number;
-  teal: number;
-  clay: number;
-  muted: number;
-  edgeDefault: number;
-  gridMain: number;
-  gridSub: number;
-  hemiSky: number;
-  hemiGround: number;
-  shadowOpacity: number;
-  bookCover: number;
-  bookPageBg: string;
-  bookPageInk: string;
-  bookPageBorder: string;
-  labelBg: string;
-  labelText: string;
-  labelBorder: string;
-}
-
-const LIGHT_PALETTE: Palette = {
-  defaultNode: 0x2e4e7e,
-  lapis: 0x2e4e7e,
-  gold: 0xa8792a,
-  teal: 0x2c7a70,
-  clay: 0xa9502c,
-  muted: 0x9aa3b2,
-  edgeDefault: 0x455066,
-  gridMain: 0x2e4e7e,
-  gridSub: 0x1b2230,
-  hemiSky: 0xfffcf5,
-  hemiGround: 0xe6dcc7,
-  shadowOpacity: 0.2,
-  bookCover: 0x1d3458,
-  bookPageBg: '#FCFAF5',
-  bookPageInk: 'rgba(46, 78, 126, 0.075)',
-  bookPageBorder: 'rgba(168, 121, 42, 0.34)',
-  labelBg: 'rgba(252, 250, 245, 0.96)',
-  labelText: '#1B2230',
-  labelBorder: 'rgba(46, 78, 126, 0.42)',
-};
-
-const DARK_PALETTE: Palette = {
-  defaultNode: 0x7da7e8,
-  lapis: 0x7da7e8,
-  gold: 0xe2b45e,
-  teal: 0x58bcae,
-  clay: 0xe38462,
-  muted: 0x566075,
-  edgeDefault: 0x8b98b0,
-  gridMain: 0x7da7e8,
-  gridSub: 0xf0e9da,
-  hemiSky: 0xdbe8ff,
-  hemiGround: 0x141923,
-  shadowOpacity: 0.45,
-  bookCover: 0x0e1829,
-  bookPageBg: '#1C2331',
-  bookPageInk: 'rgba(125, 167, 232, 0.08)',
-  bookPageBorder: 'rgba(226, 180, 94, 0.28)',
-  labelBg: 'rgba(20, 25, 35, 0.95)',
-  labelText: '#F0E9DA',
-  labelBorder: 'rgba(125, 167, 232, 0.48)',
-};
+export type { ThemeMode } from './palette';
 
 const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 3.65, 7.1);
 const DEFAULT_CAMERA_TARGET = new THREE.Vector3(0, 0, 0);
-const BOOK_SURFACE_Y = -1.36;
-
-function easeOutBack(x: number): number {
-  const t = Math.max(0, Math.min(1, x));
-  const c1 = 1.15;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-}
-
-function groupToColor(group: SemanticColorGroup | 'dashed' | undefined, pal: Palette): number {
-  switch (group) {
-    case 'lapis':
-      return pal.lapis;
-    case 'gold':
-      return pal.gold;
-    case 'teal':
-      return pal.teal;
-    case 'clay':
-      return pal.clay;
-    case 'muted':
-      return pal.muted;
-    default:
-      return pal.defaultNode;
-  }
-}
-
-/**
- * Parametric closed self-loop curve mathematically anchored at `origin`:
- * P(0) = P(1) = origin, expanding smoothly along `loopAngle` with an upward pop-up tilt.
- */
-class AnchoredLoopCurve extends THREE.Curve<THREE.Vector3> {
-  private origin: THREE.Vector3;
-  private uDir: THREE.Vector3;
-  private vDir: THREE.Vector3;
-  private radius: number;
-
-  constructor(origin: THREE.Vector3, loopAngle: number, radius = 0.34) {
-    super();
-    this.origin = origin;
-    this.uDir = new THREE.Vector3(
-      Math.cos(loopAngle) * 0.86,
-      0.51,
-      Math.sin(loopAngle) * 0.86
-    ).normalize();
-    this.vDir = new THREE.Vector3(-Math.sin(loopAngle), 0, Math.cos(loopAngle)).normalize();
-    this.radius = radius;
-  }
-
-  getPoint(t: number, optionalTarget = new THREE.Vector3()): THREE.Vector3 {
-    const theta = t * Math.PI * 2;
-    return optionalTarget
-      .copy(this.origin)
-      .addScaledVector(this.uDir, this.radius * (1 - Math.cos(theta)))
-      .addScaledVector(this.vDir, this.radius * Math.sin(theta));
-  }
-}
-
-interface PillSpriteOptions {
-  small?: boolean;
-  accentHex?: string;
-  bgOverride?: string;
-  textOverride?: string;
-  borderOverride?: string;
-  scaleMult?: number;
-}
-
-function createTextSprite(
-  rawText: string,
-  pal: Palette,
-  opts: PillSpriteOptions = {}
-): { sprite: THREE.Sprite; texture: THREE.CanvasTexture; material: THREE.SpriteMaterial } {
-  const { small = false, accentHex, bgOverride, textOverride, borderOverride, scaleMult = 1 } = opts;
-  const text = formatMathLabel(rawText);
-  const canvas = document.createElement('canvas');
-  const dpr = 3;
-  const fontSize = small ? 18 : 22;
-  const isPureLatinMath = /^[A-Za-z0-9₀₁₂₃₄₅₆₇₈₉′′().,=+\-<>∈∉\s]+$/.test(text);
-  const fontSpec = isPureLatinMath
-    ? `700 italic ${fontSize * dpr}px Georgia, "Times New Roman", "Yekan Bakh", serif`
-    : `700 ${fontSize * dpr}px "Yekan Bakh", Tahoma, sans-serif`;
-
-  const ctx = canvas.getContext('2d')!;
-  ctx.font = fontSpec;
-  const metrics = ctx.measureText(text);
-  const padX = (small ? 11 : 14) * dpr;
-  const padY = (small ? 7 : 8) * dpr;
-  const dotSpace = accentHex ? 12 * dpr : 0;
-  canvas.width = Math.max(60, Math.ceil(metrics.width + padX * 2 + dotSpace));
-  canvas.height = Math.ceil(fontSize * dpr + padY * 2);
-
-  ctx.font = fontSpec;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  const pad = 4 * dpr;
-  const w = canvas.width;
-  const h = canvas.height;
-  const r = (h - pad * 2) / 2;
-
-  ctx.save();
-  ctx.shadowColor = 'rgba(14, 18, 26, 0.24)';
-  ctx.shadowBlur = 6 * dpr;
-  ctx.shadowOffsetY = 2 * dpr;
-  ctx.fillStyle = bgOverride ?? pal.labelBg;
-  ctx.beginPath();
-  ctx.roundRect(pad, pad, w - pad * 2, h - pad * 2, r);
-  ctx.fill();
-  ctx.restore();
-
-  ctx.strokeStyle = borderOverride ?? accentHex ?? pal.labelBorder;
-  ctx.lineWidth = 2.2 * dpr;
-  ctx.beginPath();
-  ctx.roundRect(pad, pad, w - pad * 2, h - pad * 2, r);
-  ctx.stroke();
-
-  if (accentHex) {
-    ctx.fillStyle = accentHex;
-    ctx.beginPath();
-    ctx.arc(pad + 11 * dpr, h / 2, 4.2 * dpr, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.fillStyle = textOverride ?? pal.labelText;
-  const textX = accentHex ? (w + dotSpace * 0.7) / 2 : w / 2;
-  ctx.fillText(text, textX, h / 2 + 1);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.minFilter = THREE.LinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  texture.anisotropy = 4;
-  texture.needsUpdate = true;
-
-  const material = new THREE.SpriteMaterial({
-    map: texture,
-    transparent: true,
-    opacity: 1,
-    depthTest: false,
-  });
-  const sprite = new THREE.Sprite(material);
-  const scaleFactor = (small ? 0.0028 : 0.0035) * scaleMult;
-  sprite.scale.set(canvas.width * scaleFactor, canvas.height * scaleFactor, 1);
-  sprite.renderOrder = 12;
-  return { sprite, texture, material };
-}
-
-function createBookPageTexture(pal: Palette, isRightSide: boolean): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 640;
-  const ctx = canvas.getContext('2d')!;
-
-  ctx.fillStyle = pal.bookPageBg;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Inner subtle gutter shading near spine
-  const grad = isRightSide
-    ? ctx.createLinearGradient(0, 0, 90, 0)
-    : ctx.createLinearGradient(canvas.width - 90, 0, canvas.width, 0);
-  if (isRightSide) {
-    grad.addColorStop(0, 'rgba(14, 18, 26, 0.14)');
-    grad.addColorStop(1, 'rgba(14, 18, 26, 0)');
-  } else {
-    grad.addColorStop(0, 'rgba(14, 18, 26, 0)');
-    grad.addColorStop(1, 'rgba(14, 18, 26, 0.14)');
-  }
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Light drafting graph-paper grid
-  ctx.strokeStyle = pal.bookPageInk;
-  ctx.lineWidth = 1;
-  const step = 32;
-  for (let x = step; x < canvas.width; x += step) {
-    ctx.beginPath();
-    ctx.moveTo(x, 22);
-    ctx.lineTo(x, canvas.height - 22);
-    ctx.stroke();
-  }
-  for (let y = step; y < canvas.height; y += step) {
-    ctx.beginPath();
-    ctx.moveTo(22, y);
-    ctx.lineTo(canvas.width - 22, y);
-    ctx.stroke();
-  }
-
-  // Delicate folio gold trim
-  ctx.strokeStyle = pal.bookPageBorder;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-interface NodeVisual {
-  data: GraphNode;
-  mesh: THREE.Mesh<THREE.SphereGeometry, THREE.MeshPhysicalMaterial>;
-  selectionHalo: THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial>;
-  labelSprite: THREE.Sprite;
-  labelTex: THREE.CanvasTexture;
-  labelMat: THREE.SpriteMaterial;
-  basePos: THREE.Vector3;
-  flatPos: THREE.Vector3;
-  dragOffset: THREE.Vector3;
-  popDelay: number;
-  currentPos: THREE.Vector3;
-  targetPos: THREE.Vector3;
-  currentScale: number;
-  targetScale: number;
-  currentColor: THREE.Color;
-  targetColor: THREE.Color;
-  currentEmissive: THREE.Color;
-  targetEmissive: THREE.Color;
-  currentEmissiveInt: number;
-  targetEmissiveInt: number;
-  currentOpacity: number;
-  targetOpacity: number;
-  wasHidden: boolean;
-  wasActive: boolean;
-  pulseTimer: number;
-  haloScale: number;
-}
-
-interface EdgeVisual {
-  data: GraphEdge;
-  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
-  labelSprite?: THREE.Sprite;
-  labelTex?: THREE.CanvasTexture;
-  labelMat?: THREE.SpriteMaterial;
-  lastKey: string;
-  currentColor: THREE.Color;
-  targetColor: THREE.Color;
-  currentEmissive: THREE.Color;
-  targetEmissive: THREE.Color;
-  currentEmissiveInt: number;
-  targetEmissiveInt: number;
-  currentOpacity: number;
-  targetOpacity: number;
-  currentRadius: number;
-  targetRadius: number;
-  currentDraw: number;
-  targetDraw: number;
-  drawDelay: number;
-  wasHidden: boolean;
-  totalIndexCount: number;
-}
-
-interface CutBurstVisual {
-  mesh: THREE.TorusGeometry extends never ? never : THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial>;
-  active: boolean;
-  elapsed: number;
-  duration: number;
-}
-
-interface PartitionHaloVisual {
-  disc: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
-  ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
-  labelSprite: THREE.Sprite;
-  labelTex: THREE.CanvasTexture;
-  labelMat: THREE.SpriteMaterial;
-}
-
-interface StepBadgeVisual {
-  kind: 'node' | 'edge';
-  targetId: string;
-  sprite: THREE.Sprite;
-  texture: THREE.CanvasTexture;
-  material: THREE.SpriteMaterial;
-}
 
 export class Graph3DEngine {
   private canvas: HTMLCanvasElement;
@@ -361,14 +29,7 @@ export class Graph3DEngine {
 
   // Storybook 3D base stage
   private bookBaseGroup: THREE.Group;
-  private bookCoverMesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> | null = null;
-  private bookLeftLeaf: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null;
-  private bookRightLeaf: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null;
-  private bookLeftTex: THREE.CanvasTexture | null = null;
-  private bookRightTex: THREE.CanvasTexture | null = null;
-  private bookSpineCrease: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> | null = null;
-  private bookRibbon: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> | null = null;
-  private shadowPlane: THREE.Mesh<THREE.PlaneGeometry, THREE.ShadowMaterial> | null = null;
+  private book: StorybookStage | null = null;
   private riserLines: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial> | null = null;
 
   private hemiLight: THREE.HemisphereLight | null = null;
@@ -612,104 +273,11 @@ export class Graph3DEngine {
     this.scene.add(this.rimLight);
   }
 
-  private disposeBookTextures(): void {
-    if (this.bookLeftTex) {
-      this.bookLeftTex.dispose();
-      this.bookLeftTex = null;
-    }
-    if (this.bookRightTex) {
-      this.bookRightTex.dispose();
-      this.bookRightTex = null;
-    }
-  }
-
   private setupStorybookFloor(): void {
-    this.disposeBookTextures();
-    this.bookLeftTex = createBookPageTexture(this.pal, false);
-    this.bookRightTex = createBookPageTexture(this.pal, true);
-
-    if (!this.bookCoverMesh) {
-      const coverGeo = new THREE.BoxGeometry(8.5, 0.1, 5.5);
-      const coverMat = new THREE.MeshStandardMaterial({
-        color: this.pal.bookCover,
-        roughness: 0.65,
-        metalness: 0.08,
-      });
-      this.bookCoverMesh = new THREE.Mesh(coverGeo, coverMat);
-      this.bookCoverMesh.position.set(0, BOOK_SURFACE_Y - 0.08, 0);
-      this.bookCoverMesh.receiveShadow = true;
-      this.bookBaseGroup.add(this.bookCoverMesh);
-
-      const creaseGeo = new THREE.BoxGeometry(0.14, 0.06, 5.22);
-      const creaseMat = new THREE.MeshStandardMaterial({
-        color: this.pal.gold,
-        roughness: 0.45,
-        metalness: 0.25,
-      });
-      this.bookSpineCrease = new THREE.Mesh(creaseGeo, creaseMat);
-      this.bookSpineCrease.position.set(0, BOOK_SURFACE_Y - 0.015, 0);
-      this.bookBaseGroup.add(this.bookSpineCrease);
-
-      const ribGeo = new THREE.BoxGeometry(0.18, 0.03, 0.52);
-      const ribMat = new THREE.MeshStandardMaterial({
-        color: this.pal.clay,
-        roughness: 0.45,
-      });
-      this.bookRibbon = new THREE.Mesh(ribGeo, ribMat);
-      this.bookRibbon.position.set(-0.22, BOOK_SURFACE_Y - 0.04, 2.75);
-      this.bookBaseGroup.add(this.bookRibbon);
-
-      // Left page leaf pivots cleanly from spine x=0 to left (-4.05)
-      const leftGeo = new THREE.PlaneGeometry(4.05, 5.2, 10, 1);
-      leftGeo.rotateX(-Math.PI / 2);
-      leftGeo.translate(-2.025, 0, 0);
-      const leftMat = new THREE.MeshStandardMaterial({
-        map: this.bookLeftTex,
-        roughness: 0.88,
-        metalness: 0.02,
-      });
-      this.bookLeftLeaf = new THREE.Mesh(leftGeo, leftMat);
-      this.bookLeftLeaf.position.set(0, BOOK_SURFACE_Y, 0);
-      this.bookLeftLeaf.receiveShadow = true;
-      this.bookBaseGroup.add(this.bookLeftLeaf);
-
-      // Right page leaf pivots cleanly from spine x=0 to right (+4.05)
-      const rightGeo = new THREE.PlaneGeometry(4.05, 5.2, 10, 1);
-      rightGeo.rotateX(-Math.PI / 2);
-      rightGeo.translate(2.025, 0, 0);
-      const rightMat = new THREE.MeshStandardMaterial({
-        map: this.bookRightTex,
-        roughness: 0.88,
-        metalness: 0.02,
-      });
-      this.bookRightLeaf = new THREE.Mesh(rightGeo, rightMat);
-      this.bookRightLeaf.position.set(0, BOOK_SURFACE_Y, 0);
-      this.bookRightLeaf.receiveShadow = true;
-      this.bookBaseGroup.add(this.bookRightLeaf);
+    if (!this.book) {
+      this.book = new StorybookStage(this.scene, this.bookBaseGroup, this.pal);
     } else {
-      this.bookCoverMesh.material.color.setHex(this.pal.bookCover);
-      if (this.bookSpineCrease) this.bookSpineCrease.material.color.setHex(this.pal.gold);
-      if (this.bookRibbon) this.bookRibbon.material.color.setHex(this.pal.clay);
-      if (this.bookLeftLeaf) {
-        this.bookLeftLeaf.material.map = this.bookLeftTex;
-        this.bookLeftLeaf.material.needsUpdate = true;
-      }
-      if (this.bookRightLeaf) {
-        this.bookRightLeaf.material.map = this.bookRightTex;
-        this.bookRightLeaf.material.needsUpdate = true;
-      }
-    }
-
-    if (!this.shadowPlane) {
-      const planeGeo = new THREE.PlaneGeometry(10, 8);
-      const planeMat = new THREE.ShadowMaterial({ opacity: this.pal.shadowOpacity });
-      this.shadowPlane = new THREE.Mesh(planeGeo, planeMat);
-      this.shadowPlane.rotation.x = -Math.PI / 2;
-      this.shadowPlane.position.y = BOOK_SURFACE_Y + 0.012;
-      this.shadowPlane.receiveShadow = true;
-      this.scene.add(this.shadowPlane);
-    } else {
-      this.shadowPlane.material.opacity = this.pal.shadowOpacity;
+      this.book.setPalette(this.pal);
     }
   }
 
@@ -1407,19 +975,7 @@ export class Graph3DEngine {
     p1: THREE.Vector3,
     p2: THREE.Vector3
   ): THREE.Curve<THREE.Vector3> {
-    const mid = p1.clone().add(p2).multiplyScalar(0.5);
-    const dir = p2.clone().sub(p1);
-    const len = Math.max(0.001, dir.length());
-    const curveAmount = e.curve ?? 0;
-
-    const perp = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
-    if (perp.lengthSq() < 0.001) perp.set(1, 0, 0);
-    const ctrl = mid
-      .clone()
-      .addScaledVector(perp, curveAmount * Math.max(0.9, len * 0.42))
-      .add(new THREE.Vector3(0, Math.abs(curveAmount) * 0.35, 0));
-
-    return new THREE.QuadraticBezierCurve3(p1, ctrl, p2);
+    return buildEdgeCurve(e, p1, p2);
   }
 
   private rebuildAllEdges(force = false): void {
@@ -1718,10 +1274,7 @@ export class Graph3DEngine {
   private updatePopUpStorybookStage(): void {
     const t = this.popUpProgress;
     const bookAngle = 0.04 + (1 - Math.min(1, t * 1.35)) * 0.22;
-    if (this.bookLeftLeaf && this.bookRightLeaf) {
-      this.bookLeftLeaf.rotation.z = -bookAngle;
-      this.bookRightLeaf.rotation.z = bookAngle;
-    }
+    this.book?.setLeafAngle(bookAngle);
 
     if (!this.riserLines) return;
     const overallLift = this.popUpProgress * this.flattenFactor;
@@ -1904,32 +1457,9 @@ export class Graph3DEngine {
     this.canvas.removeEventListener('pointercancel', this.boundPointerUp);
 
     this.clearGraphMeshes();
-    this.disposeBookTextures();
+    this.book?.dispose();
+    this.book = null;
 
-    if (this.bookCoverMesh) {
-      this.bookCoverMesh.geometry.dispose();
-      this.bookCoverMesh.material.dispose();
-    }
-    if (this.bookLeftLeaf) {
-      this.bookLeftLeaf.geometry.dispose();
-      this.bookLeftLeaf.material.dispose();
-    }
-    if (this.bookRightLeaf) {
-      this.bookRightLeaf.geometry.dispose();
-      this.bookRightLeaf.material.dispose();
-    }
-    if (this.bookSpineCrease) {
-      this.bookSpineCrease.geometry.dispose();
-      this.bookSpineCrease.material.dispose();
-    }
-    if (this.bookRibbon) {
-      this.bookRibbon.geometry.dispose();
-      this.bookRibbon.material.dispose();
-    }
-    if (this.shadowPlane) {
-      this.shadowPlane.geometry.dispose();
-      this.shadowPlane.material.dispose();
-    }
     if (this.riserLines) {
       this.riserLines.geometry.dispose();
       this.riserLines.material.dispose();
