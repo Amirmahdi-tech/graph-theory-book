@@ -207,7 +207,11 @@ export default function PopUp3DModal({ modal, theme, onClose }: PopUp3DModalProp
     engineRef.current?.setFlattenFactor(lift);
   }, [lift]);
 
-  const canvasLabel = activeSpec ? describeGraphForScreenReader(activeSpec, stepIdx) : 'نمای سه‌بعدی گراف';
+  const activeSceneStep =
+    modal.kind === 'proof' ? modal.proof.steps[stepIdx]?.sceneStepIndex ?? 0 : stepIdx;
+  const canvasLabel = activeSpec
+    ? describeGraphForScreenReader(activeSpec, activeSceneStep)
+    : 'نمای سه‌بعدی گراف';
   const touchHint = verticesLocked
     ? 'چرخاندن: بکشید · رأس‌ها قفل‌اند (برای جابه‌جایی قفل را باز کنید)'
     : 'چرخاندن: فضای خالی را بکشید · جابه‌جایی رأس: گره را بکشید';
