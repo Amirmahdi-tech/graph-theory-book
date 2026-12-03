@@ -417,12 +417,46 @@ export function contractEdge<
   return { nodes: newNodes, edges: newEdges };
 }
 
+/**
+ * Size caps for the exponential brute-force routines so a large user graph can
+ * never freeze the tab. Above the cap the UI shows a Persian notice instead.
+ */
+export const BRUTE_FORCE_LIMITS = {
+  /** Max cyclomatic number m − n + 1 for the deletion–contraction recursion (~2^k calls). */
+  spanningTreeMaxCyclomatic: 16,
+  /** Max number of vertex/edge subsets examined by the connectivity search. */
+  connectivityMaxSubsets: 250_000,
+} as const;
+
+export const BRUTE_FORCE_TOO_LARGE_MESSAGE =
+  'این گراف برای جست‌وجوی کامل (brute force) در مرورگر بزرگ است؛ برای جلوگیری از هنگ‌کردن صفحه، محاسبه انجام نشد. گراف کوچک‌تری را امتحان کنید.';
+
+function binom(n: number, k: number): number {
+  if (k < 0 || k > n) return 0;
+  let r = 1;
+  for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i;
+  return r;
+}
+
+/** True when deletion–contraction would explode (the count is then taken from Kirchhoff). */
+export function spanningTreeRecursionTooLarge(
+  nodes: Pick<GraphNode, 'id'>[],
+  edges: Pick<GraphEdge, 'u' | 'v'>[]
+): boolean {
+  const links = edges.filter((e) => e.u !== e.v).length;
+  return links - nodes.length + 1 > BRUTE_FORCE_LIMITS.spanningTreeMaxCyclomatic;
+}
+
 /** Recursive Deletion-Contraction spanning tree counter tau(G) */
 export function countSpanningTreesRecursive(
   nodes: Pick<GraphNode, 'id'>[],
   edges: Pick<GraphEdge, 'id' | 'u' | 'v'>[]
 ): number {
   if (nodes.length <= 1) return 1;
+  // Guard: beyond the cap use the (exact, polynomial) Matrix-Tree theorem instead
+  if (spanningTreeRecursionTooLarge(nodes, edges)) {
+    return countSpanningTreesKirchhoff(nodes, edges).tau;
+  }
   // Remove self-loops as they cannot belong to any spanning tree
   const cleanEdges = edges.filter((e) => e.u !== e.v);
   if (cleanEdges.length < nodes.length - 1) return 0;
@@ -625,6 +659,8 @@ export function computeConnectivityMetrics(
   delta: number;
   minVertexCut: string[];
   minEdgeCut: string[];
+  /** Set when the brute-force search was skipped because the graph is too large */
+  tooLarge?: boolean;
 } {
   const n = nodes.length;
   const linkEdges = edges.filter((e) => e.u !== e.v);
@@ -643,6 +679,14 @@ export function computeConnectivityMetrics(
   }
   if (findConnectedComponents(nodes, linkEdges).length > 1) {
     return { kappa: 0, kappaPrime: 0, delta, minVertexCut: [], minEdgeCut: [] };
+  }
+
+  // Guard: worst-case number of subsets the exhaustive search may examine
+  let worstCase = 0;
+  for (let size = 1; size <= delta; size++) worstCase += binom(linkEdges.length, size);
+  for (let size = 1; size <= Math.min(delta, n - 2); size++) worstCase += binom(n, size);
+  if (worstCase > BRUTE_FORCE_LIMITS.connectivityMaxSubsets) {
+    return { kappa: NaN, kappaPrime: NaN, delta, minVertexCut: [], minEdgeCut: [], tooLarge: true };
   }
 
   // Edge connectivity kappa': brute force subsets up to size delta

@@ -4,6 +4,7 @@ import {
   contractEdge,
   countSpanningTreesRecursive,
   deleteEdge,
+  spanningTreeRecursionTooLarge,
 } from '../../math/graphAlgorithms';
 import type { GraphEdge, GraphNode, GraphSpec } from '../../types/graph';
 import { usePopUp3D } from '../GraphFigureCard';
@@ -241,7 +242,14 @@ export function DeletionContractionLab() {
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.75rem' }}>
-        <MathTex tex={`\\tau(G) = \\tau(G - e) + \\tau(G \\cdot e) = ${split.tauDel} + ${split.tauCon} = ${split.tauG}`} />
+        <span aria-live="polite">
+          <MathTex tex={`\\tau(G) = \\tau(G - e) + \\tau(G \\cdot e) = ${split.tauDel} + ${split.tauCon} = ${split.tauG}`} />
+        </span>
+        {spanningTreeRecursionTooLarge(preset.nodes, preset.edges) && (
+          <p className="badge badge-clay" role="status">
+            گراف برای تجزیه‌ی بازگشتی کامل بزرگ است؛ برای جلوگیری از هنگ‌کردن، مقدار τ با قضیه‌ی ماتریس-درخت کیرشهف محاسبه شد.
+          </p>
+        )}
         <div style={{ display: 'flex', gap: '0.4rem' }}>
           <button type="button" className="btn-secondary" onClick={() => setChosenEdgeId(preset.defaultEdgeId)}>
             <RotateCcw size={15} />
