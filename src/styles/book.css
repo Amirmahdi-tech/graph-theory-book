@@ -2890,3 +2890,5 @@ h1.page-title, h2.sec-h2, h3.sec-h3, .callout-title { scroll-margin-top: 76px; }
   .topbar-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .topbar-right { min-width: 0; flex: 1; }
 }
+/* tabs: keep each label on one line; the strip wraps to a second row instead of squeezing words */
+.tab-btn { flex: 1 1 auto; white-space: nowrap; }
