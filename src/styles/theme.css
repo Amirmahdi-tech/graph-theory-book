@@ -3,18 +3,14 @@
    Zero external fonts/CDNs — locally converted woff2 assets
    ========================================================== */
 
-@font-face {
-  font-family: 'Yekan Bakh';
-  src: url('../assets/fonts/yekan-bakh-300.woff2') format('woff2');
-  font-weight: 300;
-  font-style: normal;
-  font-display: swap;
-}
-
+/* Yekan Bakh weight mapping.
+   The Light (300) cut renders hairline-thin on laptop screens, so every
+   weight ≤ 400 uses the Regular file; 500 (medium) uses SemiBold and
+   800/900 use Bold. Body text is 400, UI labels 600, emphasis/headings 700. */
 @font-face {
   font-family: 'Yekan Bakh';
   src: url('../assets/fonts/yekan-bakh-400.woff2') format('woff2');
-  font-weight: 400;
+  font-weight: 100 400;
   font-style: normal;
   font-display: swap;
 }
@@ -22,7 +18,7 @@
 @font-face {
   font-family: 'Yekan Bakh';
   src: url('../assets/fonts/yekan-bakh-600.woff2') format('woff2');
-  font-weight: 600;
+  font-weight: 500 600;
   font-style: normal;
   font-display: swap;
 }
@@ -30,9 +26,29 @@
 @font-face {
   font-family: 'Yekan Bakh';
   src: url('../assets/fonts/yekan-bakh-700.woff2') format('woff2');
-  font-weight: 700;
+  font-weight: 700 900;
   font-style: normal;
   font-display: swap;
+}
+
+/* Persian runs inside KaTeX \text{…}: same Yekan Bakh files, restricted to the
+   Arabic-script ranges so Latin letters in \text keep KaTeX's own font. */
+@font-face {
+  font-family: 'GT Katex Persian';
+  src: url('../assets/fonts/yekan-bakh-400.woff2') format('woff2');
+  font-weight: 100 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+@font-face {
+  font-family: 'GT Katex Persian';
+  src: url('../assets/fonts/yekan-bakh-700.woff2') format('woff2');
+  font-weight: 600 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+200C-200F, U+FB50-FDFF, U+FE70-FEFF;
 }
 
 @font-face {
@@ -94,6 +110,8 @@ html[data-theme='light'] {
   --grid-line: rgba(27, 34, 48, 0.045);
 
   --fs: 1;
+  /* subtle extra stroke so body copy reads "a little thicker" */
+  --text-thicken: 0.015em;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --radius: 14px;
   --radius-sm: 10px;
@@ -158,16 +176,34 @@ body {
   font-family: 'Yekan Bakh', Tahoma, sans-serif;
   font-weight: 400;
   line-height: 1.9;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  /* "antialiased" makes Yekan Bakh look hairline-thin on macOS laptops; let the
+     OS use its default (heavier) rendering and add a hair of stroke. */
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+  -webkit-text-stroke: var(--text-thicken);
+  text-rendering: optimizeLegibility;
   overflow-x: clip;
   transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
 }
 
 h1, h2, h3, h4, .font-display {
   font-family: 'Morabba', 'Yekan Bakh', Tahoma, sans-serif;
+  font-weight: 700;
   line-height: 1.45;
   margin-top: 0;
+  -webkit-text-stroke: 0;
+}
+
+strong,
+b {
+  font-weight: 700;
+}
+
+/* Math and drawings get their own crisp strokes */
+.katex,
+svg text,
+canvas {
+  -webkit-text-stroke: 0;
 }
 
 button,
@@ -183,8 +219,21 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--lapis);
+  outline: 3px solid var(--lapis);
   outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Strong, always-visible keyboard focus ring (also on dark backgrounds) */
+button:focus-visible,
+a:focus-visible,
+[role='button']:focus-visible,
+[tabindex]:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--lapis-mid);
 }
 
 ::selection {
@@ -215,6 +264,21 @@ button {
 
 .katex {
   font-size: 1.04em;
+}
+
+/* Persian inside formulas: app font, normal weight, proper RTL ordering */
+.katex .fa-text {
+  font-family: 'GT Katex Persian', 'Yekan Bakh', Tahoma, sans-serif;
+  font-style: normal;
+  font-weight: 400;
+  direction: rtl;
+  unicode-bidi: isolate;
+  letter-spacing: 0;
+}
+
+.katex .textbf .fa-text,
+.katex .mord.textbf .fa-text {
+  font-weight: 700;
 }
 
 @media (prefers-reduced-motion: reduce) {
