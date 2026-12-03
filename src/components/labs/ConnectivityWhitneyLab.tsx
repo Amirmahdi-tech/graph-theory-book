@@ -1,9 +1,11 @@
 import { Box, RotateCcw, ShieldAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
+  BRUTE_FORCE_TOO_LARGE_MESSAGE,
   computeConnectivityMetrics,
   findConnectedComponents,
 } from '../../math/graphAlgorithms';
+import { computeVertexLabels2D, vertexLabelAt } from '../../math/figureGeometry2d';
 import type { GraphEdge, GraphNode, GraphSpec } from '../../types/graph';
 import { usePopUp3D } from '../GraphFigureCard';
 import { MathTex } from '../MathTex';
@@ -59,6 +61,7 @@ export function ConnectivityWhitneyLab() {
   const [removedEdges, setRemovedEdges] = useState<string[]>([]);
 
   const preset = CONN_PRESETS[presetIdx];
+  const vl = useMemo(() => computeVertexLabels2D(preset.nodes, preset.edges), [preset.nodes, preset.edges]);
   const metrics = useMemo(
     () => computeConnectivityMetrics(preset.nodes, preset.edges),
     [preset]
@@ -148,7 +151,11 @@ export function ConnectivityWhitneyLab() {
         >
           حذف یال (تست <MathTex tex="\kappa'" />)
         </button>
-        <MathTex tex={`\\kappa=${metrics.kappa} \\le \\kappa'=${metrics.kappaPrime} \\le \\delta=${metrics.delta}`} />
+        {metrics.tooLarge ? (
+          <span className="badge badge-clay" role="status">{BRUTE_FORCE_TOO_LARGE_MESSAGE}</span>
+        ) : (
+          <MathTex tex={`\\kappa=${metrics.kappa} \\le \\kappa'=${metrics.kappaPrime} \\le \\delta=${metrics.delta}`} />
+        )}
       </div>
 
       <div className="figure-svg-wrap" style={{ cursor: 'default' }}>
@@ -164,6 +171,8 @@ export function ConnectivityWhitneyLab() {
               <g
                 key={e.id}
                 style={{ cursor: mode === 'edge' ? 'pointer' : 'default' }}
+                role={mode === 'edge' ? 'button' : undefined}
+                aria-label={mode === 'edge' ? `${dead ? 'بازگرداندن' : 'حذف'} یال ${u.label}${v.label}` : undefined}
                 onClick={() => {
                   if (mode !== 'edge') return;
                   setRemovedEdges((p) => (p.includes(e.id) ? p.filter((x) => x !== e.id) : [...p, e.id]));
@@ -189,6 +198,8 @@ export function ConnectivityWhitneyLab() {
               <g
                 key={n.id}
                 style={{ cursor: mode === 'vertex' ? 'pointer' : 'default' }}
+                role={mode === 'vertex' ? 'button' : undefined}
+                aria-label={mode === 'vertex' ? `${dead ? 'بازگرداندن' : 'حذف'} رأس ${n.label}` : undefined}
                 opacity={dead ? 0.3 : 1}
                 onClick={() => {
                   if (mode !== 'vertex') return;
@@ -203,7 +214,7 @@ export function ConnectivityWhitneyLab() {
                   stroke="var(--paper-hi)"
                   strokeWidth={2.4}
                 />
-                <text x={n.x2d} y={n.y2d - 16} fontSize="11.5" fontWeight="700" fill="var(--ink)" textAnchor="middle">
+                <text x={vertexLabelAt(vl, n).x} y={vertexLabelAt(vl, n).y} dominantBaseline="central" fontSize="11.5" fontWeight="700" fill="var(--ink)" textAnchor="middle">
                   {n.label}
                 </text>
               </g>
@@ -213,7 +224,7 @@ export function ConnectivityWhitneyLab() {
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.6rem' }}>
-        <span className={`badge ${isDisconnected ? 'badge-clay' : 'badge-teal'}`}>
+        <span className={`badge ${isDisconnected ? 'badge-clay' : 'badge-teal'}`} role="status" aria-live="polite">
           {isDisconnected
             ? `گراف گسسته شد! (${comps.length} مؤلفه) · تعداد حذف: ${mode === 'vertex' ? removedVertices.length : removedEdges.length}`
             : `هنوز همبند است (۱ مؤلفه) · تعداد حذف: ${mode === 'vertex' ? removedVertices.length : removedEdges.length}`}

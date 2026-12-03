@@ -1,355 +1,33 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { formatMathLabel } from '../math/formatLabel';
+import type { GraphAnimationStep, GraphEdge, GraphSpec } from '../types/graph';
+import {
+  bookOpenAngleAt,
+  buildPopUpTimeline,
+  clamp01,
+  edgeUnfoldAt,
+  nodeRiseAt,
+} from './animation';
+import { DEFAULT_LOOP_ANGLE } from '../math/figureGeometry2d';
+import { layoutEdgeLabels3D, type EdgeLabelItem3D, type LabelObstacle3D } from './edgeLabels3d';
+import { RenderScheduler } from './renderScheduler';
+import { PaperRisers } from './risers';
+import { BOOK_SURFACE_Y, StorybookStage } from './book';
+import { AnchoredLoopCurve, buildEdgeCurve } from './curves';
+import { createTextSprite } from './labels';
+import { DARK_PALETTE, LIGHT_PALETTE, groupToColor, type Palette, type ThemeMode } from './palette';
 import type {
-  GraphAnimationStep,
-  GraphEdge,
-  GraphNode,
-  GraphSpec,
-  SemanticColorGroup,
-} from '../types/graph';
+  CutBurstVisual,
+  EdgeVisual,
+  NodeVisual,
+  PartitionHaloVisual,
+  StepBadgeVisual,
+} from './visuals';
 
-export type ThemeMode = 'light' | 'dark';
-
-interface Palette {
-  defaultNode: number;
-  lapis: number;
-  gold: number;
-  teal: number;
-  clay: number;
-  muted: number;
-  edgeDefault: number;
-  gridMain: number;
-  gridSub: number;
-  hemiSky: number;
-  hemiGround: number;
-  shadowOpacity: number;
-  bookCover: number;
-  bookPageBg: string;
-  bookPageInk: string;
-  bookPageBorder: string;
-  labelBg: string;
-  labelText: string;
-  labelBorder: string;
-}
-
-const LIGHT_PALETTE: Palette = {
-  defaultNode: 0x2e4e7e,
-  lapis: 0x2e4e7e,
-  gold: 0xa8792a,
-  teal: 0x2c7a70,
-  clay: 0xa9502c,
-  muted: 0x9aa3b2,
-  edgeDefault: 0x455066,
-  gridMain: 0x2e4e7e,
-  gridSub: 0x1b2230,
-  hemiSky: 0xfffcf5,
-  hemiGround: 0xe6dcc7,
-  shadowOpacity: 0.2,
-  bookCover: 0x1d3458,
-  bookPageBg: '#FCFAF5',
-  bookPageInk: 'rgba(46, 78, 126, 0.075)',
-  bookPageBorder: 'rgba(168, 121, 42, 0.34)',
-  labelBg: 'rgba(252, 250, 245, 0.96)',
-  labelText: '#1B2230',
-  labelBorder: 'rgba(46, 78, 126, 0.42)',
-};
-
-const DARK_PALETTE: Palette = {
-  defaultNode: 0x7da7e8,
-  lapis: 0x7da7e8,
-  gold: 0xe2b45e,
-  teal: 0x58bcae,
-  clay: 0xe38462,
-  muted: 0x566075,
-  edgeDefault: 0x8b98b0,
-  gridMain: 0x7da7e8,
-  gridSub: 0xf0e9da,
-  hemiSky: 0xdbe8ff,
-  hemiGround: 0x141923,
-  shadowOpacity: 0.45,
-  bookCover: 0x0e1829,
-  bookPageBg: '#1C2331',
-  bookPageInk: 'rgba(125, 167, 232, 0.08)',
-  bookPageBorder: 'rgba(226, 180, 94, 0.28)',
-  labelBg: 'rgba(20, 25, 35, 0.95)',
-  labelText: '#F0E9DA',
-  labelBorder: 'rgba(125, 167, 232, 0.48)',
-};
+export type { ThemeMode } from './palette';
 
 const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 3.65, 7.1);
 const DEFAULT_CAMERA_TARGET = new THREE.Vector3(0, 0, 0);
-const BOOK_SURFACE_Y = -1.36;
-
-function easeOutBack(x: number): number {
-  const t = Math.max(0, Math.min(1, x));
-  const c1 = 1.15;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-}
-
-function groupToColor(group: SemanticColorGroup | 'dashed' | undefined, pal: Palette): number {
-  switch (group) {
-    case 'lapis':
-      return pal.lapis;
-    case 'gold':
-      return pal.gold;
-    case 'teal':
-      return pal.teal;
-    case 'clay':
-      return pal.clay;
-    case 'muted':
-      return pal.muted;
-    default:
-      return pal.defaultNode;
-  }
-}
-
-/**
- * Parametric closed self-loop curve mathematically anchored at `origin`:
- * P(0) = P(1) = origin, expanding smoothly along `loopAngle` with an upward pop-up tilt.
- */
-class AnchoredLoopCurve extends THREE.Curve<THREE.Vector3> {
-  private origin: THREE.Vector3;
-  private uDir: THREE.Vector3;
-  private vDir: THREE.Vector3;
-  private radius: number;
-
-  constructor(origin: THREE.Vector3, loopAngle: number, radius = 0.34) {
-    super();
-    this.origin = origin;
-    this.uDir = new THREE.Vector3(
-      Math.cos(loopAngle) * 0.86,
-      0.51,
-      Math.sin(loopAngle) * 0.86
-    ).normalize();
-    this.vDir = new THREE.Vector3(-Math.sin(loopAngle), 0, Math.cos(loopAngle)).normalize();
-    this.radius = radius;
-  }
-
-  getPoint(t: number, optionalTarget = new THREE.Vector3()): THREE.Vector3 {
-    const theta = t * Math.PI * 2;
-    return optionalTarget
-      .copy(this.origin)
-      .addScaledVector(this.uDir, this.radius * (1 - Math.cos(theta)))
-      .addScaledVector(this.vDir, this.radius * Math.sin(theta));
-  }
-}
-
-interface PillSpriteOptions {
-  small?: boolean;
-  accentHex?: string;
-  bgOverride?: string;
-  textOverride?: string;
-  borderOverride?: string;
-  scaleMult?: number;
-}
-
-function createTextSprite(
-  rawText: string,
-  pal: Palette,
-  opts: PillSpriteOptions = {}
-): { sprite: THREE.Sprite; texture: THREE.CanvasTexture; material: THREE.SpriteMaterial } {
-  const { small = false, accentHex, bgOverride, textOverride, borderOverride, scaleMult = 1 } = opts;
-  const text = formatMathLabel(rawText);
-  const canvas = document.createElement('canvas');
-  const dpr = 3;
-  const fontSize = small ? 18 : 22;
-  const isPureLatinMath = /^[A-Za-z0-9₀₁₂₃₄₅₆₇₈₉′′().,=+\-<>∈∉\s]+$/.test(text);
-  const fontSpec = isPureLatinMath
-    ? `700 italic ${fontSize * dpr}px Georgia, "Times New Roman", "Yekan Bakh", serif`
-    : `700 ${fontSize * dpr}px "Yekan Bakh", Tahoma, sans-serif`;
-
-  const ctx = canvas.getContext('2d')!;
-  ctx.font = fontSpec;
-  const metrics = ctx.measureText(text);
-  const padX = (small ? 11 : 14) * dpr;
-  const padY = (small ? 7 : 8) * dpr;
-  const dotSpace = accentHex ? 12 * dpr : 0;
-  canvas.width = Math.max(60, Math.ceil(metrics.width + padX * 2 + dotSpace));
-  canvas.height = Math.ceil(fontSize * dpr + padY * 2);
-
-  ctx.font = fontSpec;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  const pad = 4 * dpr;
-  const w = canvas.width;
-  const h = canvas.height;
-  const r = (h - pad * 2) / 2;
-
-  ctx.save();
-  ctx.shadowColor = 'rgba(14, 18, 26, 0.24)';
-  ctx.shadowBlur = 6 * dpr;
-  ctx.shadowOffsetY = 2 * dpr;
-  ctx.fillStyle = bgOverride ?? pal.labelBg;
-  ctx.beginPath();
-  ctx.roundRect(pad, pad, w - pad * 2, h - pad * 2, r);
-  ctx.fill();
-  ctx.restore();
-
-  ctx.strokeStyle = borderOverride ?? accentHex ?? pal.labelBorder;
-  ctx.lineWidth = 2.2 * dpr;
-  ctx.beginPath();
-  ctx.roundRect(pad, pad, w - pad * 2, h - pad * 2, r);
-  ctx.stroke();
-
-  if (accentHex) {
-    ctx.fillStyle = accentHex;
-    ctx.beginPath();
-    ctx.arc(pad + 11 * dpr, h / 2, 4.2 * dpr, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.fillStyle = textOverride ?? pal.labelText;
-  const textX = accentHex ? (w + dotSpace * 0.7) / 2 : w / 2;
-  ctx.fillText(text, textX, h / 2 + 1);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.minFilter = THREE.LinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  texture.anisotropy = 4;
-  texture.needsUpdate = true;
-
-  const material = new THREE.SpriteMaterial({
-    map: texture,
-    transparent: true,
-    opacity: 1,
-    depthTest: false,
-  });
-  const sprite = new THREE.Sprite(material);
-  const scaleFactor = (small ? 0.0028 : 0.0035) * scaleMult;
-  sprite.scale.set(canvas.width * scaleFactor, canvas.height * scaleFactor, 1);
-  sprite.renderOrder = 12;
-  return { sprite, texture, material };
-}
-
-function createBookPageTexture(pal: Palette, isRightSide: boolean): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 640;
-  const ctx = canvas.getContext('2d')!;
-
-  ctx.fillStyle = pal.bookPageBg;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Inner subtle gutter shading near spine
-  const grad = isRightSide
-    ? ctx.createLinearGradient(0, 0, 90, 0)
-    : ctx.createLinearGradient(canvas.width - 90, 0, canvas.width, 0);
-  if (isRightSide) {
-    grad.addColorStop(0, 'rgba(14, 18, 26, 0.14)');
-    grad.addColorStop(1, 'rgba(14, 18, 26, 0)');
-  } else {
-    grad.addColorStop(0, 'rgba(14, 18, 26, 0)');
-    grad.addColorStop(1, 'rgba(14, 18, 26, 0.14)');
-  }
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Light drafting graph-paper grid
-  ctx.strokeStyle = pal.bookPageInk;
-  ctx.lineWidth = 1;
-  const step = 32;
-  for (let x = step; x < canvas.width; x += step) {
-    ctx.beginPath();
-    ctx.moveTo(x, 22);
-    ctx.lineTo(x, canvas.height - 22);
-    ctx.stroke();
-  }
-  for (let y = step; y < canvas.height; y += step) {
-    ctx.beginPath();
-    ctx.moveTo(22, y);
-    ctx.lineTo(canvas.width - 22, y);
-    ctx.stroke();
-  }
-
-  // Delicate folio gold trim
-  ctx.strokeStyle = pal.bookPageBorder;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-interface NodeVisual {
-  data: GraphNode;
-  mesh: THREE.Mesh<THREE.SphereGeometry, THREE.MeshPhysicalMaterial>;
-  selectionHalo: THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial>;
-  labelSprite: THREE.Sprite;
-  labelTex: THREE.CanvasTexture;
-  labelMat: THREE.SpriteMaterial;
-  basePos: THREE.Vector3;
-  flatPos: THREE.Vector3;
-  dragOffset: THREE.Vector3;
-  popDelay: number;
-  currentPos: THREE.Vector3;
-  targetPos: THREE.Vector3;
-  currentScale: number;
-  targetScale: number;
-  currentColor: THREE.Color;
-  targetColor: THREE.Color;
-  currentEmissive: THREE.Color;
-  targetEmissive: THREE.Color;
-  currentEmissiveInt: number;
-  targetEmissiveInt: number;
-  currentOpacity: number;
-  targetOpacity: number;
-  wasHidden: boolean;
-  wasActive: boolean;
-  pulseTimer: number;
-  haloScale: number;
-}
-
-interface EdgeVisual {
-  data: GraphEdge;
-  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
-  labelSprite?: THREE.Sprite;
-  labelTex?: THREE.CanvasTexture;
-  labelMat?: THREE.SpriteMaterial;
-  lastKey: string;
-  currentColor: THREE.Color;
-  targetColor: THREE.Color;
-  currentEmissive: THREE.Color;
-  targetEmissive: THREE.Color;
-  currentEmissiveInt: number;
-  targetEmissiveInt: number;
-  currentOpacity: number;
-  targetOpacity: number;
-  currentRadius: number;
-  targetRadius: number;
-  currentDraw: number;
-  targetDraw: number;
-  drawDelay: number;
-  wasHidden: boolean;
-  totalIndexCount: number;
-}
-
-interface CutBurstVisual {
-  mesh: THREE.TorusGeometry extends never ? never : THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial>;
-  active: boolean;
-  elapsed: number;
-  duration: number;
-}
-
-interface PartitionHaloVisual {
-  disc: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
-  ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
-  labelSprite: THREE.Sprite;
-  labelTex: THREE.CanvasTexture;
-  labelMat: THREE.SpriteMaterial;
-}
-
-interface StepBadgeVisual {
-  kind: 'node' | 'edge';
-  targetId: string;
-  sprite: THREE.Sprite;
-  texture: THREE.CanvasTexture;
-  material: THREE.SpriteMaterial;
-}
 
 export class Graph3DEngine {
   private canvas: HTMLCanvasElement;
@@ -361,15 +39,8 @@ export class Graph3DEngine {
 
   // Storybook 3D base stage
   private bookBaseGroup: THREE.Group;
-  private bookCoverMesh: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> | null = null;
-  private bookLeftLeaf: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null;
-  private bookRightLeaf: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null;
-  private bookLeftTex: THREE.CanvasTexture | null = null;
-  private bookRightTex: THREE.CanvasTexture | null = null;
-  private bookSpineCrease: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> | null = null;
-  private bookRibbon: THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> | null = null;
-  private shadowPlane: THREE.Mesh<THREE.PlaneGeometry, THREE.ShadowMaterial> | null = null;
-  private riserLines: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial> | null = null;
+  private book: StorybookStage | null = null;
+  private risers: PaperRisers | null = null;
 
   private hemiLight: THREE.HemisphereLight | null = null;
   private keyLight: THREE.DirectionalLight | null = null;
@@ -418,11 +89,18 @@ export class Graph3DEngine {
   private autoAdvanceSteps = true;
   private speed = 1;
   private popUpProgress = 0;
+  /** Seconds since the pop-up sequence started */
+  private popElapsed = 0;
+  private popDuration = 1.45;
+  /** Vertices are locked by default; dragging only after an explicit unlock. */
+  private verticesLocked = true;
+  private coarsePointer = false;
+  private scheduler: RenderScheduler;
+  private lastCamKey = '';
+  private labelsDirty = true;
   private flattenFactor = 1; // 1 = full 3D, 0 = folded flat on book
   private walkTimer = 0;
   private stepAutoTimer = 0;
-  private rafId: number | null = null;
-  private lastTime = performance.now();
   private disposed = false;
   private reducedMotion = false;
 
@@ -445,9 +123,12 @@ export class Graph3DEngine {
       alpha: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.coarsePointer =
+      typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+    // Phones/tablets: cap the pixel ratio and use the cheaper PCF shadow filter
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.coarsePointer ? 1.5 : 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = this.coarsePointer ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.06;
 
@@ -474,7 +155,11 @@ export class Graph3DEngine {
     this.controls.addEventListener('start', () => {
       this.camAnimActive = false;
       this.userInteractedCamera = true;
+      this.requestRender();
     });
+    this.controls.addEventListener('change', () => this.requestRender());
+
+    this.scheduler = new RenderScheduler((dt) => this.tick(dt), canvas);
 
     this.boundPointerDown = (e) => this.handlePointerDown(e);
     this.boundPointerMove = (e) => this.handlePointerMove(e);
@@ -486,11 +171,39 @@ export class Graph3DEngine {
 
     this.setupLights();
     this.setupStorybookFloor();
-    this.setupRiserLines();
+    this.risers = new PaperRisers(this.graphGroup, this.pal);
     this.setupWalkIndicators();
     this.setupEffectPools();
     this.resize();
-    this.startLoop();
+    this.requestRender();
+  }
+
+  /** Wake the on-demand render loop. */
+  public requestRender(): void {
+    this.scheduler?.request();
+  }
+
+  /** Lock (default) or unlock free dragging of vertices. Camera orbit always works. */
+  public setVerticesLocked(locked: boolean): void {
+    this.verticesLocked = locked;
+    if (locked && this.draggingNodeId) {
+      this.draggingNodeId = null;
+      this.controls.enabled = true;
+    }
+    this.canvas.style.cursor = 'default';
+    this.requestRender();
+  }
+
+  public isVerticesLocked(): boolean {
+    return this.verticesLocked;
+  }
+
+  /** Puts every dragged vertex back where the figure defines it. */
+  public resetLayout(): void {
+    for (const nv of this.nodeVisuals.values()) nv.dragOffset.set(0, 0, 0);
+    this.applyStepTargets(false);
+    this.labelsDirty = true;
+    this.requestRender();
   }
 
   private updatePointerNdc(e: PointerEvent): void {
@@ -502,6 +215,7 @@ export class Graph3DEngine {
   }
 
   private handlePointerDown(e: PointerEvent): void {
+    if (this.verticesLocked) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     this.updatePointerNdc(e);
     this.raycaster.setFromCamera(this.pointerNdc, this.camera);
@@ -562,11 +276,12 @@ export class Graph3DEngine {
         void rawTarget;
         nv.currentPos.copy(nv.targetPos);
         nv.mesh.position.copy(nv.currentPos);
+        this.requestRender();
       }
       return;
     }
 
-    if (e.pointerType === 'mouse') {
+    if (e.pointerType === 'mouse' && !this.verticesLocked) {
       const candidateMeshes = Array.from(this.nodeVisuals.values())
         .filter((n) => n.mesh.visible && n.currentOpacity >= 0.25)
         .map((n) => n.mesh);
@@ -596,7 +311,8 @@ export class Graph3DEngine {
     this.keyLight = new THREE.DirectionalLight(0xfff8ec, 1.35);
     this.keyLight.position.set(4.5, 9.5, 5.5);
     this.keyLight.castShadow = true;
-    this.keyLight.shadow.mapSize.set(1024, 1024);
+    const mapSize = this.coarsePointer ? 512 : 1024;
+    this.keyLight.shadow.mapSize.set(mapSize, mapSize);
     this.keyLight.shadow.camera.near = 1;
     this.keyLight.shadow.camera.far = 22;
     this.keyLight.shadow.camera.left = -5.5;
@@ -612,117 +328,12 @@ export class Graph3DEngine {
     this.scene.add(this.rimLight);
   }
 
-  private disposeBookTextures(): void {
-    if (this.bookLeftTex) {
-      this.bookLeftTex.dispose();
-      this.bookLeftTex = null;
-    }
-    if (this.bookRightTex) {
-      this.bookRightTex.dispose();
-      this.bookRightTex = null;
-    }
-  }
-
   private setupStorybookFloor(): void {
-    this.disposeBookTextures();
-    this.bookLeftTex = createBookPageTexture(this.pal, false);
-    this.bookRightTex = createBookPageTexture(this.pal, true);
-
-    if (!this.bookCoverMesh) {
-      const coverGeo = new THREE.BoxGeometry(8.5, 0.1, 5.5);
-      const coverMat = new THREE.MeshStandardMaterial({
-        color: this.pal.bookCover,
-        roughness: 0.65,
-        metalness: 0.08,
-      });
-      this.bookCoverMesh = new THREE.Mesh(coverGeo, coverMat);
-      this.bookCoverMesh.position.set(0, BOOK_SURFACE_Y - 0.08, 0);
-      this.bookCoverMesh.receiveShadow = true;
-      this.bookBaseGroup.add(this.bookCoverMesh);
-
-      const creaseGeo = new THREE.BoxGeometry(0.14, 0.06, 5.22);
-      const creaseMat = new THREE.MeshStandardMaterial({
-        color: this.pal.gold,
-        roughness: 0.45,
-        metalness: 0.25,
-      });
-      this.bookSpineCrease = new THREE.Mesh(creaseGeo, creaseMat);
-      this.bookSpineCrease.position.set(0, BOOK_SURFACE_Y - 0.015, 0);
-      this.bookBaseGroup.add(this.bookSpineCrease);
-
-      const ribGeo = new THREE.BoxGeometry(0.18, 0.03, 0.52);
-      const ribMat = new THREE.MeshStandardMaterial({
-        color: this.pal.clay,
-        roughness: 0.45,
-      });
-      this.bookRibbon = new THREE.Mesh(ribGeo, ribMat);
-      this.bookRibbon.position.set(-0.22, BOOK_SURFACE_Y - 0.04, 2.75);
-      this.bookBaseGroup.add(this.bookRibbon);
-
-      // Left page leaf pivots cleanly from spine x=0 to left (-4.05)
-      const leftGeo = new THREE.PlaneGeometry(4.05, 5.2, 10, 1);
-      leftGeo.rotateX(-Math.PI / 2);
-      leftGeo.translate(-2.025, 0, 0);
-      const leftMat = new THREE.MeshStandardMaterial({
-        map: this.bookLeftTex,
-        roughness: 0.88,
-        metalness: 0.02,
-      });
-      this.bookLeftLeaf = new THREE.Mesh(leftGeo, leftMat);
-      this.bookLeftLeaf.position.set(0, BOOK_SURFACE_Y, 0);
-      this.bookLeftLeaf.receiveShadow = true;
-      this.bookBaseGroup.add(this.bookLeftLeaf);
-
-      // Right page leaf pivots cleanly from spine x=0 to right (+4.05)
-      const rightGeo = new THREE.PlaneGeometry(4.05, 5.2, 10, 1);
-      rightGeo.rotateX(-Math.PI / 2);
-      rightGeo.translate(2.025, 0, 0);
-      const rightMat = new THREE.MeshStandardMaterial({
-        map: this.bookRightTex,
-        roughness: 0.88,
-        metalness: 0.02,
-      });
-      this.bookRightLeaf = new THREE.Mesh(rightGeo, rightMat);
-      this.bookRightLeaf.position.set(0, BOOK_SURFACE_Y, 0);
-      this.bookRightLeaf.receiveShadow = true;
-      this.bookBaseGroup.add(this.bookRightLeaf);
+    if (!this.book) {
+      this.book = new StorybookStage(this.scene, this.bookBaseGroup, this.pal);
     } else {
-      this.bookCoverMesh.material.color.setHex(this.pal.bookCover);
-      if (this.bookSpineCrease) this.bookSpineCrease.material.color.setHex(this.pal.gold);
-      if (this.bookRibbon) this.bookRibbon.material.color.setHex(this.pal.clay);
-      if (this.bookLeftLeaf) {
-        this.bookLeftLeaf.material.map = this.bookLeftTex;
-        this.bookLeftLeaf.material.needsUpdate = true;
-      }
-      if (this.bookRightLeaf) {
-        this.bookRightLeaf.material.map = this.bookRightTex;
-        this.bookRightLeaf.material.needsUpdate = true;
-      }
+      this.book.setPalette(this.pal);
     }
-
-    if (!this.shadowPlane) {
-      const planeGeo = new THREE.PlaneGeometry(10, 8);
-      const planeMat = new THREE.ShadowMaterial({ opacity: this.pal.shadowOpacity });
-      this.shadowPlane = new THREE.Mesh(planeGeo, planeMat);
-      this.shadowPlane.rotation.x = -Math.PI / 2;
-      this.shadowPlane.position.y = BOOK_SURFACE_Y + 0.012;
-      this.shadowPlane.receiveShadow = true;
-      this.scene.add(this.shadowPlane);
-    } else {
-      this.shadowPlane.material.opacity = this.pal.shadowOpacity;
-    }
-  }
-
-  private setupRiserLines(): void {
-    const geo = new THREE.BufferGeometry();
-    const mat = new THREE.LineBasicMaterial({
-      color: this.pal.gold,
-      transparent: true,
-      opacity: 0,
-    });
-    this.riserLines = new THREE.LineSegments(geo, mat);
-    this.riserLines.visible = false;
-    this.graphGroup.add(this.riserLines);
   }
 
   private setupWalkIndicators(): void {
@@ -986,11 +597,28 @@ export class Graph3DEngine {
       this.hemiLight.groundColor.setHex(this.pal.hemiGround);
     }
     this.setupStorybookFloor();
+    this.risers?.setPalette(this.pal);
     if (this.spec) {
+      // Theme switch must not reset the user's camera or dragged layout
       const savedStep = this.stepIndex;
+      const savedOffsets = new Map(
+        Array.from(this.nodeVisuals.entries()).map(([id, nv]) => [id, nv.dragOffset.clone()])
+      );
+      const savedCam = this.camera.position.clone();
+      const savedTarget = this.controls.target.clone();
+      const savedUserCam = this.userInteractedCamera;
       this.loadGraph(this.spec, theme, true);
+      for (const [id, off] of savedOffsets) this.nodeVisuals.get(id)?.dragOffset.copy(off);
       this.setStep(savedStep, false);
+      this.applyStepTargets(false);
+      for (const nv of this.nodeVisuals.values()) nv.currentPos.copy(nv.targetPos);
+      this.camera.position.copy(savedCam);
+      this.controls.target.copy(savedTarget);
+      this.userInteractedCamera = savedUserCam;
+      this.controls.update();
+      this.rebuildAllEdges(true);
     }
+    this.requestRender();
   }
 
   private clearGraphMeshes(): void {
@@ -1025,7 +653,7 @@ export class Graph3DEngine {
 
     if (this.walkOrb) this.walkOrb.visible = false;
     if (this.warningRing) this.warningRing.visible = false;
-    if (this.riserLines) this.riserLines.visible = false;
+    this.risers?.clear();
     for (const b of this.cutBursts) {
       b.active = false;
       b.mesh.visible = false;
@@ -1043,6 +671,13 @@ export class Graph3DEngine {
     this.clearGraphMeshes();
     this.spec = spec;
     this.popUpProgress = skipPopUp || this.reducedMotion ? 1 : 0;
+    this.popElapsed = 0;
+    const timeline = buildPopUpTimeline(
+      spec.nodes.map((n) => ({ id: n.id, x: n.x3d, z: n.z3d })),
+      spec.edges
+    );
+    this.popDuration = timeline.duration;
+    this.labelsDirty = true;
     this.stepIndex = spec.defaultStep ?? 0;
     this.walkTimer = 0;
     this.waveTimer = 0;
@@ -1097,7 +732,7 @@ export class Graph3DEngine {
       const flatPos = new THREE.Vector3(nxFlat, BOOK_SURFACE_Y + 0.1, nzFlat);
       const basePos = new THREE.Vector3(n.x3d, n.y3d, n.z3d);
       const startPos = skipPopUp || this.reducedMotion ? basePos.clone() : flatPos.clone();
-      const popDelay = Math.min(0.26, Math.hypot(n.x3d, n.z3d) * 0.065);
+      const popDelay = timeline.nodeStart[n.id] ?? 0;
 
       mesh.position.copy(startPos);
       mesh.visible = !isHidden;
@@ -1126,6 +761,7 @@ export class Graph3DEngine {
         flatPos,
         dragOffset: new THREE.Vector3(),
         popDelay,
+        popLift: skipPopUp || this.reducedMotion ? 1 : 0,
         currentPos: startPos,
         targetPos: basePos.clone(),
         currentScale: isHidden ? 0.01 : 1,
@@ -1149,7 +785,8 @@ export class Graph3DEngine {
       const geo = new THREE.BufferGeometry();
       const colorHex =
         e.style && e.style !== 'dashed' ? groupToColor(e.style, this.pal) : this.pal.edgeDefault;
-      const isHidden = initialHiddenEdges.has(e.id);
+      const isHidden =
+        initialHiddenEdges.has(e.id) || initialHiddenNodes.has(e.u) || initialHiddenNodes.has(e.v);
       const initOpacity = isHidden ? 0 : e.style === 'dashed' ? 0.35 : 0.92;
       const mat = new THREE.MeshPhysicalMaterial({
         color: colorHex,
@@ -1196,6 +833,8 @@ export class Graph3DEngine {
         drawDelay: 0,
         wasHidden: isHidden,
         totalIndexCount: 0,
+        popStart: timeline.edgeStart[e.id] ?? 0,
+        popDraw: skipPopUp || this.reducedMotion ? 1 : 0,
       });
     }
 
@@ -1203,17 +842,22 @@ export class Graph3DEngine {
     this.rebuildAllEdges(true);
     this.rebuildStepAnnotations();
     this.resetCamera();
+    this.requestRender();
   }
 
   public replayPopUp(): void {
     if (this.reducedMotion) return;
     this.popUpProgress = 0;
+    this.popElapsed = 0;
     this.flattenFactor = 1;
     for (const nv of this.nodeVisuals.values()) {
       nv.currentPos.copy(nv.flatPos);
+      nv.popLift = 0;
     }
+    for (const ev of this.edgeVisuals.values()) ev.popDraw = 0;
     this.applyStepTargets(false);
     this.rebuildAllEdges(true);
+    this.requestRender();
   }
 
   private getCurrentStep(): GraphAnimationStep | undefined {
@@ -1250,6 +894,8 @@ export class Graph3DEngine {
     }
 
     if (notify) this.onStepChange?.(clamped);
+    this.labelsDirty = true;
+    this.requestRender();
   }
 
   public setPlaying(playing: boolean, autoAdvanceSteps = true): void {
@@ -1264,6 +910,7 @@ export class Graph3DEngine {
       for (const s of this.splitBeads) s.visible = false;
       for (const o of this.staggerOrbs) o.visible = false;
     }
+    this.requestRender();
   }
 
   public setSpeed(speed: number): void {
@@ -1273,19 +920,17 @@ export class Graph3DEngine {
   public setFlattenFactor(factor: number): void {
     this.flattenFactor = Math.max(0, Math.min(1, factor));
     this.applyStepTargets(false);
+    this.requestRender();
   }
 
   public resetCamera(): void {
     this.camAnimActive = false;
     this.hasCustomStepCam = false;
     this.userInteractedCamera = false;
-    for (const nv of this.nodeVisuals.values()) {
-      nv.dragOffset.set(0, 0, 0);
-    }
-    this.applyStepTargets(false);
     this.camera.position.copy(DEFAULT_CAMERA_POS);
     this.controls.target.copy(DEFAULT_CAMERA_TARGET);
     this.controls.update();
+    this.requestRender();
   }
 
   private applyStepTargets(triggerTransitions = true): void {
@@ -1316,10 +961,8 @@ export class Graph3DEngine {
         }
       }
 
-      const localPop =
-        this.popUpProgress >= 1
-          ? 1
-          : easeOutBack((this.popUpProgress - nv.popDelay) / Math.max(0.2, 1 - nv.popDelay));
+      const localPop = this.popUpProgress >= 1 ? 1 : nodeRiseAt(this.popElapsed, nv.popDelay);
+      nv.popLift = localPop;
       const lift = localPop * this.flattenFactor;
       nv.targetPos.lerpVectors(nv.flatPos, dest, lift).add(nv.dragOffset);
 
@@ -1354,7 +997,8 @@ export class Graph3DEngine {
     }
 
     for (const [id, ev] of this.edgeVisuals) {
-      const isHidden = hiddenEdges.has(id);
+      // edges incident to a hidden vertex are hidden too (no dangling tubes)
+      const isHidden = hiddenEdges.has(id) || hiddenNodes.has(ev.data.u) || hiddenNodes.has(ev.data.v);
       const isActive = !isHidden && activeEdges.has(id);
       const styleGroup = step?.edgeColors?.[id] ?? ev.data.style;
       const colorHex =
@@ -1407,22 +1051,11 @@ export class Graph3DEngine {
     p1: THREE.Vector3,
     p2: THREE.Vector3
   ): THREE.Curve<THREE.Vector3> {
-    const mid = p1.clone().add(p2).multiplyScalar(0.5);
-    const dir = p2.clone().sub(p1);
-    const len = Math.max(0.001, dir.length());
-    const curveAmount = e.curve ?? 0;
-
-    const perp = new THREE.Vector3(-dir.z, 0, dir.x).normalize();
-    if (perp.lengthSq() < 0.001) perp.set(1, 0, 0);
-    const ctrl = mid
-      .clone()
-      .addScaledVector(perp, curveAmount * Math.max(0.9, len * 0.42))
-      .add(new THREE.Vector3(0, Math.abs(curveAmount) * 0.35, 0));
-
-    return new THREE.QuadraticBezierCurve3(p1, ctrl, p2);
+    return buildEdgeCurve(e, p1, p2);
   }
 
-  private rebuildAllEdges(force = false): void {
+  private rebuildAllEdges(force = false): boolean {
+    let changed = false;
     for (const ev of this.edgeVisuals.values()) {
       if (!ev.mesh.visible && ev.targetDraw === 0) continue;
       const nvU = this.nodeVisuals.get(ev.data.u);
@@ -1436,13 +1069,14 @@ export class Graph3DEngine {
       const key = `${p1.x.toFixed(2)},${p1.y.toFixed(2)},${p1.z.toFixed(2)}|${p2.x.toFixed(2)},${p2.y.toFixed(2)},${p2.z.toFixed(2)}|${radius.toFixed(3)}`;
       if (!force && key === ev.lastKey) continue;
       ev.lastKey = key;
+      changed = true;
 
       ev.mesh.geometry.dispose();
       ev.mesh.position.set(0, 0, 0);
       ev.mesh.rotation.set(0, 0, 0);
 
       if (ev.data.isLoop || ev.data.u === ev.data.v) {
-        const angle = ev.data.loopAngle ?? -Math.PI / 4;
+        const angle = ev.data.loopAngle ?? DEFAULT_LOOP_ANGLE;
         const loopCurve = new AnchoredLoopCurve(p1, angle, 0.34);
         const tube = new THREE.TubeGeometry(loopCurve, 36, radius, 12, true);
         ev.mesh.geometry = tube;
@@ -1461,24 +1095,66 @@ export class Graph3DEngine {
           continue;
         }
         const curve = this.buildEdgeCurve(ev.data, p1, p2);
+        ev.curve = curve;
         const tube = new THREE.TubeGeometry(curve, 28, radius, 10, false);
         ev.mesh.geometry = tube;
         ev.totalIndexCount = tube.index
           ? tube.index.count
           : tube.attributes.position.count;
-        if (ev.labelSprite) {
+        if (ev.labelSprite && !ev.labelPlaced) {
           const midPt = curve.getPoint(0.5);
           ev.labelSprite.position.set(midPt.x, midPt.y + 0.28, midPt.z);
         }
       }
 
       if (ev.totalIndexCount > 0) {
+        const draw = ev.currentDraw * ev.popDraw;
         const drawCount =
-          ev.currentDraw >= 0.999
+          draw >= 0.999
             ? ev.totalIndexCount
-            : Math.max(0, Math.floor((ev.totalIndexCount * ev.currentDraw) / 6) * 6);
+            : Math.max(0, Math.floor((ev.totalIndexCount * draw) / 6) * 6);
         ev.mesh.geometry.setDrawRange(0, drawCount);
       }
+    }
+    if (changed) this.labelsDirty = true;
+    return changed;
+  }
+
+  /**
+   * Screen-space edge-label collision avoidance (crossing edges such as k / l):
+   * labels slide along their own edge or are nudged sideways.
+   */
+  private layoutEdgeLabels(): void {
+    const items: EdgeLabelItem3D[] = [];
+    for (const ev of this.edgeVisuals.values()) {
+      if (!ev.labelSprite || !ev.curve) continue;
+      if (ev.data.isLoop || ev.data.u === ev.data.v) continue;
+      if (ev.targetDraw === 0 || !ev.mesh.visible) continue;
+      items.push({ id: ev.data.id, curve: ev.curve, sprite: ev.labelSprite });
+    }
+    if (items.length === 0) return;
+    const obstacles: LabelObstacle3D[] = [];
+    for (const nv of this.nodeVisuals.values()) {
+      if (!nv.mesh.visible || nv.targetOpacity === 0) continue;
+      obstacles.push({ pos: nv.targetPos, radius: 0.26 * nv.targetScale });
+      obstacles.push({ pos: nv.labelSprite.position, sprite: nv.labelSprite });
+    }
+    for (const ev of this.edgeVisuals.values()) {
+      if (ev.labelSprite && (ev.data.isLoop || ev.data.u === ev.data.v) && ev.mesh.visible) {
+        obstacles.push({ pos: ev.labelSprite.position, sprite: ev.labelSprite });
+      }
+    }
+    const size = new THREE.Vector2();
+    this.renderer.getSize(size);
+    const placed = layoutEdgeLabels3D(items, obstacles, this.camera, {
+      width: Math.max(1, size.x),
+      height: Math.max(1, size.y),
+    });
+    for (const [id, pos] of placed) {
+      const ev = this.edgeVisuals.get(id);
+      if (!ev?.labelSprite) continue;
+      ev.labelSprite.position.copy(pos);
+      ev.labelPlaced = true;
     }
   }
 
@@ -1506,7 +1182,10 @@ export class Graph3DEngine {
 
     const edgeId = seq[segIdx + 1].edgeId;
     const ev = edgeId ? this.edgeVisuals.get(edgeId) : undefined;
-    if (ev && !ev.data.isLoop && ev.data.u !== ev.data.v) {
+    if (ev && (ev.data.isLoop || ev.data.u === ev.data.v)) {
+      // travel around the loop instead of sitting still on its vertex
+      this.walkOrb.position.copy(this.getLoopPoint(fromNode.currentPos, ev.data, t * Math.PI * 2));
+    } else if (ev) {
       const pStart = fromNode.currentPos;
       const pEnd = toNode.currentPos;
       const curve =
@@ -1531,7 +1210,7 @@ export class Graph3DEngine {
   }
 
   private getLoopPoint(pVertex: THREE.Vector3, e: GraphEdge, angleTheta: number): THREE.Vector3 {
-    const angle = e.loopAngle ?? -Math.PI / 4;
+    const angle = e.loopAngle ?? DEFAULT_LOOP_ANGLE;
     const loopCurve = new AnchoredLoopCurve(pVertex, angle, 0.34);
     const t = (((angleTheta / (Math.PI * 2)) % 1) + 1) % 1;
     return loopCurve.getPoint(t);
@@ -1695,7 +1374,7 @@ export class Graph3DEngine {
           sb.sprite.visible = true;
           sb.material.opacity = Math.min(1, ev.currentDraw * 1.4);
           if (ev.data.isLoop || ev.data.u === ev.data.v) {
-            const angle = ev.data.loopAngle ?? -Math.PI / 4;
+            const angle = ev.data.loopAngle ?? DEFAULT_LOOP_ANGLE;
             const loopCurve = new AnchoredLoopCurve(nvU.currentPos, angle, 0.34);
             const apex = loopCurve.getPoint(0.5);
             sb.sprite.position.set(apex.x + Math.cos(angle) * 0.25, apex.y + 0.56, apex.z + Math.sin(angle) * 0.25);
@@ -1716,172 +1395,228 @@ export class Graph3DEngine {
   }
 
   private updatePopUpStorybookStage(): void {
-    const t = this.popUpProgress;
-    const bookAngle = 0.04 + (1 - Math.min(1, t * 1.35)) * 0.22;
-    if (this.bookLeftLeaf && this.bookRightLeaf) {
-      this.bookLeftLeaf.rotation.z = -bookAngle;
-      this.bookRightLeaf.rotation.z = bookAngle;
-    }
+    const popping = this.popUpProgress < 1;
+    this.book?.setLeafAngle(popping ? bookOpenAngleAt(this.popElapsed) : 0.04);
 
-    if (!this.riserLines) return;
-    const overallLift = this.popUpProgress * this.flattenFactor;
-    if (overallLift <= 0.04 || overallLift >= 0.96) {
-      this.riserLines.visible = false;
-      return;
-    }
-
-    const pts: number[] = [];
-    for (const nv of this.nodeVisuals.values()) {
+    let liftSum = 0;
+    let liftCount = 0;
+    const items: { id: string; pos: THREE.Vector3; lift: number }[] = [];
+    for (const [id, nv] of this.nodeVisuals) {
       if (!nv.mesh.visible || nv.currentOpacity < 0.2) continue;
-      pts.push(nv.currentPos.x, BOOK_SURFACE_Y + 0.02, nv.currentPos.z);
-      pts.push(nv.currentPos.x, nv.currentPos.y, nv.currentPos.z);
+      const lift = clamp01(nv.popLift) * this.flattenFactor;
+      liftSum += lift;
+      liftCount++;
+      items.push({ id, pos: nv.currentPos, lift });
     }
-    if (pts.length === 0) {
-      this.riserLines.visible = false;
-      return;
+    const avgLift = liftCount ? liftSum / liftCount : 1;
+    // Shadows grow as the card stock rises off the page
+    this.book?.setShadowStrength(0.2 + 0.8 * avgLift);
+
+    // Paper risers: visible while popping (fading out at the end) or when the lift slider is partial
+    let riserOpacity = 0;
+    if (popping) {
+      const p = this.popUpProgress;
+      riserOpacity = p < 0.8 ? Math.min(1, p * 6) : Math.max(0, (1 - p) / 0.2);
+    } else if (this.flattenFactor > 0.04 && this.flattenFactor < 0.96) {
+      riserOpacity = 0.75;
     }
-    this.riserLines.visible = true;
-    this.riserLines.geometry.dispose();
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    this.riserLines.geometry = g;
-    this.riserLines.material.opacity = Math.sin(overallLift * Math.PI) * 0.45;
+    this.risers?.update(items, riserOpacity);
   }
 
-  private startLoop(): void {
-    const tick = (now: number) => {
-      if (this.disposed) return;
-      const dt = Math.min(0.05, Math.max(0, (now - this.lastTime) / 1000));
-      this.lastTime = now;
-      this.staggerElapsed += dt * this.speed;
+  private tick(dt: number): boolean {
+    if (this.disposed) return false;
+    let motion = 0;
+    this.staggerElapsed += dt * this.speed;
 
-      // Pop-Up storybook open transition (~1.15s)
-      if (this.popUpProgress < 1) {
-        this.popUpProgress = Math.min(1, this.popUpProgress + dt * 0.88);
-        this.applyStepTargets(false);
-      }
-
-      const posAlpha = this.reducedMotion ? 1 : Math.min(1, dt * 8.5);
-      const colorAlpha = this.reducedMotion ? 1 : Math.min(1, dt * 7.2);
-      const drawAlpha = this.reducedMotion ? 1 : Math.min(1, dt * 4.8);
-      const step = this.getCurrentStep();
-      const activeNodes = new Set(step?.activeNodes ?? []);
-
-      for (const [id, nv] of this.nodeVisuals) {
-        if (this.draggingNodeId !== id) {
-          nv.currentPos.lerp(nv.targetPos, posAlpha);
-        }
-        nv.mesh.position.copy(nv.currentPos);
-        const isActive = activeNodes.has(id);
-        nv.labelSprite.position.set(
-          nv.currentPos.x,
-          nv.currentPos.y + (isActive ? 0.54 : 0.44),
-          nv.currentPos.z
-        );
-
-        let pulseBoost = 1;
-        if (nv.pulseTimer > 0) {
-          nv.pulseTimer = Math.max(0, nv.pulseTimer - dt);
-          pulseBoost = 1 + Math.sin((nv.pulseTimer / 0.45) * Math.PI) * 0.24;
-        }
-
-        nv.currentScale += (nv.targetScale - nv.currentScale) * posAlpha;
-        nv.mesh.scale.setScalar(Math.max(0.01, nv.currentScale * pulseBoost));
-
-        const targetHaloOpacity = isActive ? 0.72 * nv.targetOpacity : 0;
-        const targetHaloScale = isActive ? 1.15 : 0.7;
-        nv.haloScale += (targetHaloScale - nv.haloScale) * posAlpha;
-        nv.selectionHalo.scale.setScalar(nv.haloScale);
-        nv.selectionHalo.position.set(nv.currentPos.x, nv.currentPos.y - 0.12, nv.currentPos.z);
-        nv.selectionHalo.material.opacity +=
-          (targetHaloOpacity - nv.selectionHalo.material.opacity) * colorAlpha;
-
-        nv.currentColor.lerp(nv.targetColor, colorAlpha);
-        nv.currentEmissive.lerp(nv.targetEmissive, colorAlpha);
-        nv.currentEmissiveInt += (nv.targetEmissiveInt - nv.currentEmissiveInt) * colorAlpha;
-        nv.currentOpacity += (nv.targetOpacity - nv.currentOpacity) * colorAlpha;
-
-        nv.mesh.material.color.copy(nv.currentColor);
-        nv.mesh.material.emissive.copy(nv.currentEmissive);
-        nv.mesh.material.emissiveIntensity = nv.currentEmissiveInt;
-        nv.mesh.material.opacity = nv.currentOpacity;
-        nv.labelMat.opacity = nv.currentOpacity;
-
-        if (nv.targetOpacity === 0 && nv.currentOpacity < 0.03) {
-          nv.mesh.visible = false;
-          nv.selectionHalo.visible = false;
-          nv.labelSprite.visible = false;
-        }
-      }
-
+    // Storybook pop-up sequence (~1.2–1.6 s): book opens, vertices rise one after
+    // another with a soft spring, then each edge unfolds from its endpoints.
+    const popping = this.popUpProgress < 1;
+    if (popping) {
+      this.popElapsed += dt;
+      this.popUpProgress = Math.min(1, this.popElapsed / Math.max(0.1, this.popDuration));
+      this.applyStepTargets(false);
       for (const ev of this.edgeVisuals.values()) {
-        ev.currentColor.lerp(ev.targetColor, colorAlpha);
-        ev.currentEmissive.lerp(ev.targetEmissive, colorAlpha);
-        ev.currentEmissiveInt += (ev.targetEmissiveInt - ev.currentEmissiveInt) * colorAlpha;
-        ev.currentOpacity += (ev.targetOpacity - ev.currentOpacity) * colorAlpha;
-        ev.currentRadius += (ev.targetRadius - ev.currentRadius) * posAlpha;
+        ev.popDraw = this.popUpProgress >= 1 ? 1 : edgeUnfoldAt(this.popElapsed, ev.popStart);
+      }
+      if (this.popUpProgress >= 1) {
+        for (const nv of this.nodeVisuals.values()) nv.popLift = 1;
+      }
+      motion += 1;
+    }
 
-        if (ev.targetDraw === 0 || this.staggerElapsed >= ev.drawDelay) {
-          ev.currentDraw += (ev.targetDraw - ev.currentDraw) * drawAlpha;
-        }
+    const posAlpha = this.reducedMotion ? 1 : Math.min(1, dt * 8.5);
+    const colorAlpha = this.reducedMotion ? 1 : Math.min(1, dt * 7.2);
+    const drawAlpha = this.reducedMotion ? 1 : Math.min(1, dt * 4.8);
+    const step = this.getCurrentStep();
+    const activeNodes = new Set(step?.activeNodes ?? []);
 
-        ev.mesh.material.color.copy(ev.currentColor);
-        ev.mesh.material.emissive.copy(ev.currentEmissive);
-        ev.mesh.material.emissiveIntensity = ev.currentEmissiveInt;
-        ev.mesh.material.opacity = ev.currentOpacity;
-        if (ev.labelMat) {
-          ev.labelMat.opacity =
-            Math.min(1, ev.currentDraw * 1.4) * (ev.targetOpacity > 0 ? 1 : ev.currentOpacity);
-        }
-
-        if (ev.totalIndexCount > 0) {
-          const drawCount =
-            ev.currentDraw >= 0.995
-              ? ev.totalIndexCount
-              : Math.max(0, Math.floor((ev.totalIndexCount * ev.currentDraw) / 6) * 6);
-          ev.mesh.geometry.setDrawRange(0, drawCount);
-        }
-
-        if (ev.targetDraw === 0 && ev.currentDraw < 0.03) {
-          ev.mesh.visible = false;
-          if (ev.labelSprite) ev.labelSprite.visible = false;
+    for (const [id, nv] of this.nodeVisuals) {
+      if (this.draggingNodeId !== id) {
+        if (popping) {
+          nv.currentPos.copy(nv.targetPos); // keep the spring overshoot crisp
+        } else {
+          const d = nv.currentPos.distanceTo(nv.targetPos);
+          if (d < 1e-4) nv.currentPos.copy(nv.targetPos);
+          else {
+            nv.currentPos.lerp(nv.targetPos, posAlpha);
+            motion += d;
+          }
         }
       }
+      nv.mesh.position.copy(nv.currentPos);
+      const isActive = activeNodes.has(id);
+      nv.labelSprite.position.set(
+        nv.currentPos.x,
+        nv.currentPos.y + (isActive ? 0.54 : 0.44),
+        nv.currentPos.z
+      );
 
-      this.updatePopUpStorybookStage();
-      this.rebuildAllEdges(false);
-      this.updateWalkOrb(dt);
-      this.updateManimEffects(dt);
+      let pulseBoost = 1;
+      if (nv.pulseTimer > 0) {
+        nv.pulseTimer = Math.max(0, nv.pulseTimer - dt);
+        pulseBoost = 1 + Math.sin((nv.pulseTimer / 0.45) * Math.PI) * 0.24;
+        motion += 1;
+      }
+      const popScale = popping ? 0.3 + 0.7 * Math.min(1.12, Math.max(0, nv.popLift)) : 1;
 
-      if (this.camAnimActive && !this.userInteractedCamera && !this.draggingNodeId) {
-        const camAlpha = Math.min(1, dt * 5.2);
-        this.camera.position.lerp(this.camTargetPos, camAlpha);
-        this.controls.target.lerp(this.camTargetLook, camAlpha);
-        if (
-          this.camera.position.distanceTo(this.camTargetPos) < 0.03 &&
-          this.controls.target.distanceTo(this.camTargetLook) < 0.03
-        ) {
-          this.camAnimActive = false;
-        }
+      motion += Math.abs(nv.targetScale - nv.currentScale);
+      nv.currentScale += (nv.targetScale - nv.currentScale) * posAlpha;
+      nv.mesh.scale.setScalar(Math.max(0.01, nv.currentScale * pulseBoost * popScale));
+
+      const targetHaloOpacity = isActive ? 0.72 * nv.targetOpacity : 0;
+      const targetHaloScale = isActive ? 1.15 : 0.7;
+      motion += Math.abs(targetHaloScale - nv.haloScale);
+      nv.haloScale += (targetHaloScale - nv.haloScale) * posAlpha;
+      nv.selectionHalo.scale.setScalar(nv.haloScale);
+      nv.selectionHalo.position.set(nv.currentPos.x, nv.currentPos.y - 0.12, nv.currentPos.z);
+      motion += Math.abs(targetHaloOpacity - nv.selectionHalo.material.opacity);
+      nv.selectionHalo.material.opacity +=
+        (targetHaloOpacity - nv.selectionHalo.material.opacity) * colorAlpha;
+
+      motion +=
+        Math.abs(nv.targetOpacity - nv.currentOpacity) +
+        Math.abs(nv.targetEmissiveInt - nv.currentEmissiveInt) +
+        colorDistance(nv.currentColor, nv.targetColor) +
+        colorDistance(nv.currentEmissive, nv.targetEmissive);
+      nv.currentColor.lerp(nv.targetColor, colorAlpha);
+      nv.currentEmissive.lerp(nv.targetEmissive, colorAlpha);
+      nv.currentEmissiveInt += (nv.targetEmissiveInt - nv.currentEmissiveInt) * colorAlpha;
+      nv.currentOpacity += (nv.targetOpacity - nv.currentOpacity) * colorAlpha;
+
+      nv.mesh.material.color.copy(nv.currentColor);
+      nv.mesh.material.emissive.copy(nv.currentEmissive);
+      nv.mesh.material.emissiveIntensity = nv.currentEmissiveInt;
+      nv.mesh.material.opacity = nv.currentOpacity;
+      // vertex labels fade in once their vertex is mostly up
+      nv.labelMat.opacity = nv.currentOpacity * (popping ? clamp01((nv.popLift - 0.55) / 0.4) : 1);
+
+      if (nv.targetOpacity === 0 && nv.currentOpacity < 0.03) {
+        nv.mesh.visible = false;
+        nv.selectionHalo.visible = false;
+        nv.labelSprite.visible = false;
+      }
+    }
+
+    for (const ev of this.edgeVisuals.values()) {
+      motion +=
+        Math.abs(ev.targetOpacity - ev.currentOpacity) +
+        Math.abs(ev.targetRadius - ev.currentRadius) * 10 +
+        Math.abs(ev.targetEmissiveInt - ev.currentEmissiveInt) +
+        colorDistance(ev.currentColor, ev.targetColor) +
+        colorDistance(ev.currentEmissive, ev.targetEmissive);
+      ev.currentColor.lerp(ev.targetColor, colorAlpha);
+      ev.currentEmissive.lerp(ev.targetEmissive, colorAlpha);
+      ev.currentEmissiveInt += (ev.targetEmissiveInt - ev.currentEmissiveInt) * colorAlpha;
+      ev.currentOpacity += (ev.targetOpacity - ev.currentOpacity) * colorAlpha;
+      ev.currentRadius += (ev.targetRadius - ev.currentRadius) * posAlpha;
+
+      if (ev.targetDraw === 0 || this.staggerElapsed >= ev.drawDelay) {
+        const dd = ev.targetDraw - ev.currentDraw;
+        if (Math.abs(dd) < 1e-3) ev.currentDraw = ev.targetDraw;
+        else ev.currentDraw += dd * drawAlpha;
+        motion += Math.abs(dd);
+      } else if (ev.targetDraw !== ev.currentDraw) {
+        motion += 1; // waiting for a staggered draw slot
       }
 
-      if (this.isPlaying && this.autoAdvanceSteps && this.spec?.steps && this.spec.steps.length > 1) {
-        this.stepAutoTimer += dt * this.speed;
-        const curStep = this.getCurrentStep();
-        const interval = curStep?.walkSequence || curStep?.endpointSplitEdges ? 3.8 : 2.8;
-        if (this.stepAutoTimer >= interval) {
-          this.stepAutoTimer = 0;
-          const next = (this.stepIndex + 1) % this.spec.steps.length;
-          this.setStep(next, true);
-        }
+      ev.mesh.material.color.copy(ev.currentColor);
+      ev.mesh.material.emissive.copy(ev.currentEmissive);
+      ev.mesh.material.emissiveIntensity = ev.currentEmissiveInt;
+      ev.mesh.material.opacity = ev.currentOpacity;
+      const draw = ev.currentDraw * ev.popDraw;
+      if (ev.labelMat) {
+        ev.labelMat.opacity =
+          Math.min(1, draw * 1.4) * (ev.targetOpacity > 0 ? 1 : ev.currentOpacity);
       }
 
-      this.controls.update();
-      this.renderer.render(this.scene, this.camera);
-      this.rafId = requestAnimationFrame(tick);
-    };
+      if (ev.totalIndexCount > 0) {
+        const drawCount =
+          draw >= 0.995
+            ? ev.totalIndexCount
+            : Math.max(0, Math.floor((ev.totalIndexCount * draw) / 6) * 6);
+        ev.mesh.geometry.setDrawRange(0, drawCount);
+      }
 
-    this.rafId = requestAnimationFrame(tick);
+      if (ev.targetDraw === 0 && ev.currentDraw < 0.03) {
+        ev.mesh.visible = false;
+        if (ev.labelSprite) ev.labelSprite.visible = false;
+      }
+    }
+
+    this.updatePopUpStorybookStage();
+    this.rebuildAllEdges(false);
+    this.updateWalkOrb(dt);
+    this.updateManimEffects(dt);
+    if (this.cutBursts.some((b) => b.active)) motion += 1;
+
+    if (this.camAnimActive && !this.userInteractedCamera && !this.draggingNodeId) {
+      const camAlpha = Math.min(1, dt * 5.2);
+      this.camera.position.lerp(this.camTargetPos, camAlpha);
+      this.controls.target.lerp(this.camTargetLook, camAlpha);
+      motion += 1;
+      if (
+        this.camera.position.distanceTo(this.camTargetPos) < 0.03 &&
+        this.controls.target.distanceTo(this.camTargetLook) < 0.03
+      ) {
+        this.camAnimActive = false;
+      }
+    }
+
+    if (this.isPlaying && this.autoAdvanceSteps && this.spec?.steps && this.spec.steps.length > 1) {
+      this.stepAutoTimer += dt * this.speed;
+      const curStep = this.getCurrentStep();
+      const interval = curStep?.walkSequence || curStep?.endpointSplitEdges ? 3.8 : 2.8;
+      if (this.stepAutoTimer >= interval) {
+        this.stepAutoTimer = 0;
+        const next = (this.stepIndex + 1) % this.spec.steps.length;
+        this.setStep(next, true);
+      }
+    }
+
+    // OrbitControls.update() returns true while damping is still moving the camera
+    const controlsMoving = this.controls.update();
+
+    const e = this.camera.matrixWorld.elements;
+    const camKey = `${e[12].toFixed(3)},${e[13].toFixed(3)},${e[14].toFixed(3)},${e[8].toFixed(3)},${e[9].toFixed(3)},${e[10].toFixed(3)}`;
+    if (camKey !== this.lastCamKey) {
+      this.lastCamKey = camKey;
+      this.labelsDirty = true;
+    }
+    if (this.labelsDirty) {
+      this.labelsDirty = false;
+      this.layoutEdgeLabels();
+    }
+
+    this.renderer.render(this.scene, this.camera);
+
+    const keepGoing =
+      popping ||
+      this.isPlaying ||
+      this.camAnimActive ||
+      this.draggingNodeId !== null ||
+      controlsMoving ||
+      motion > 1e-3;
+    return keepGoing;
   }
 
   public resize(): void {
@@ -1892,48 +1627,25 @@ export class Graph3DEngine {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
+    this.labelsDirty = true;
+    this.requestRender();
   }
 
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+    this.scheduler.dispose();
     this.canvas.removeEventListener('pointerdown', this.boundPointerDown);
     this.canvas.removeEventListener('pointermove', this.boundPointerMove);
     this.canvas.removeEventListener('pointerup', this.boundPointerUp);
     this.canvas.removeEventListener('pointercancel', this.boundPointerUp);
 
     this.clearGraphMeshes();
-    this.disposeBookTextures();
+    this.book?.dispose();
+    this.book = null;
 
-    if (this.bookCoverMesh) {
-      this.bookCoverMesh.geometry.dispose();
-      this.bookCoverMesh.material.dispose();
-    }
-    if (this.bookLeftLeaf) {
-      this.bookLeftLeaf.geometry.dispose();
-      this.bookLeftLeaf.material.dispose();
-    }
-    if (this.bookRightLeaf) {
-      this.bookRightLeaf.geometry.dispose();
-      this.bookRightLeaf.material.dispose();
-    }
-    if (this.bookSpineCrease) {
-      this.bookSpineCrease.geometry.dispose();
-      this.bookSpineCrease.material.dispose();
-    }
-    if (this.bookRibbon) {
-      this.bookRibbon.geometry.dispose();
-      this.bookRibbon.material.dispose();
-    }
-    if (this.shadowPlane) {
-      this.shadowPlane.geometry.dispose();
-      this.shadowPlane.material.dispose();
-    }
-    if (this.riserLines) {
-      this.riserLines.geometry.dispose();
-      this.riserLines.material.dispose();
-    }
+    this.risers?.dispose();
+    this.risers = null;
     if (this.walkOrb) {
       this.walkOrb.geometry.dispose();
       this.walkOrb.material.dispose();
@@ -1965,4 +1677,8 @@ export class Graph3DEngine {
     this.controls.dispose();
     this.renderer.dispose();
   }
+}
+
+function colorDistance(a: THREE.Color, b: THREE.Color): number {
+  return Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
 }

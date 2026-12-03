@@ -4,6 +4,7 @@ import { pruferDecode, pruferEncode } from '../../math/graphAlgorithms';
 import type { GraphSpec } from '../../types/graph';
 import { usePopUp3D } from '../GraphFigureCard';
 import { MathTex } from '../MathTex';
+import { RichMathText } from '../RichMathText';
 
 export function PruferCayleyLab() {
   const { openGraph3D } = usePopUp3D();
@@ -11,10 +12,15 @@ export function PruferCayleyLab() {
   const [stepIdx, setStepIdx] = useState(0);
 
   const parsed = useMemo(() => {
-    const nums = seqInput
+    const tokens = seqInput
       .split(/[,،\s]+/)
-      .map((s) => Number(s.trim()))
-      .filter((x) => Number.isInteger(x) && x >= 1);
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const nums = tokens.map((s) => Number(s));
+    // Reject (instead of silently dropping) tokens such as 0, 1.5 or letters
+    if (nums.some((x) => !Number.isInteger(x) || x < 1)) {
+      return { valid: false as const, error: 'فقط اعداد صحیح مثبت (۱، ۲، ۳، …) جدا شده با ویرگول وارد کنید.' };
+    }
     if (nums.length < 1 || nums.length > 7) {
       return { valid: false as const, error: 'طول دنباله باید بین ۱ تا ۷ عدد (برای درخت ۳ تا ۹ رأسی) باشد.' };
     }
@@ -133,7 +139,9 @@ export function PruferCayleyLab() {
       </div>
 
       {!parsed.valid ? (
-        <div className="callout callout-warn">{parsed.error}</div>
+        <div className="callout callout-warn" role="alert">
+          <RichMathText text={parsed.error} />
+        </div>
       ) : (
         layoutTree && (
           <div>

@@ -1,37 +1,51 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BookShell } from './components/BookShell';
 import { HardcoverBookCover } from './components/HardcoverBookCover';
 import { PopUp3DProvider } from './components/PopUpStage3D';
-import { useBookState } from './hooks/useBookState';
-import { BookPageContent } from './pages/BookPages';
+import { spreadPartner } from './book/navigation';
+import { openedViaDeepLink, useBookState } from './hooks/useBookState';
+
+// Page bodies (all chapters, figures, proofs, labs) live in their own chunk so the
+// cover and shell paint before the heavy content is parsed.
+const BookPageContent = lazy(() =>
+  import('./pages/BookPages').then((m) => ({ default: m.BookPageContent }))
+);
+
+function PageFallback() {
+  return (
+    <article className="book-sheet page-loading" role="status" aria-live="polite">
+      <div className="popup-loading-spinner" aria-hidden="true" />
+      <span>در حال بارگذاری صفحه…</span>
+    </article>
+  );
+}
 
 export function App() {
   const {
     state,
     goToPage,
     toggleSolved,
+    markSolved,
     toggleMastered,
+    gradeFlashcard,
     toggleBookmark,
     toggleTheme,
     cycleFontScale,
     toggleViewMode,
     setViewMode,
+    toggleLiteMode,
     resetProgress,
   } = useBookState();
 
-  const [isCoverClosed, setIsCoverClosed] = useState<boolean>(() => state.viewMode === 'book');
+  // A shared page link (#/page/N) opens straight on that page instead of the cover
+  const [isCoverClosed, setIsCoverClosed] = useState<boolean>(
+    () => state.viewMode === 'book' && !openedViaDeepLink()
+  );
   const [pendingProofFocus, setPendingProofFocus] = useState<string | null>(null);
 
   const handleJumpToProof = (pageId: number, proofId: string) => {
     setIsCoverClosed(false);
-    const partner =
-      state.viewMode === 'book'
-        ? pageId % 2 === 0
-          ? pageId + 1 <= 14
-            ? pageId + 1
-            : undefined
-          : pageId - 1
-        : undefined;
+    const partner = state.viewMode === 'book' ? spreadPartner(pageId) : undefined;
     goToPage(pageId, partner);
     setPendingProofFocus(proofId);
   };
@@ -51,6 +65,7 @@ export function App() {
   }, [pendingProofFocus, state.currentPage, state.viewMode, isCoverClosed]);
 
   const renderPage = (pageId: number) => (
+    <Suspense fallback={<PageFallback />}>
     <BookPageContent
       pageId={pageId}
       onNavigate={(id) => {
@@ -63,12 +78,16 @@ export function App() {
       onToggleSolved={toggleSolved}
       masteredFlashcards={state.masteredFlashcards}
       onToggleMastered={toggleMastered}
+      flashcardSrs={state.flashcardSrs}
+      onGradeFlashcard={gradeFlashcard}
+      onMarkSolved={markSolved}
       onResetProgress={resetProgress}
     />
+    </Suspense>
   );
 
   return (
-    <PopUp3DProvider theme={state.theme}>
+    <PopUp3DProvider theme={state.theme} liteMode={state.liteMode}>
       {isCoverClosed ? (
         <HardcoverBookCover
           currentPage={state.currentPage}
@@ -78,13 +97,7 @@ export function App() {
           onOpenBook={(targetPage) => {
             setViewMode('book');
             if (targetPage !== undefined) {
-              const partner =
-                targetPage % 2 === 0
-                  ? targetPage + 1 <= 14
-                    ? targetPage + 1
-                    : undefined
-                  : targetPage - 1;
-              goToPage(targetPage, partner);
+              goToPage(targetPage, spreadPartner(targetPage));
             } else {
               goToPage(0, 1);
             }
@@ -103,6 +116,7 @@ export function App() {
           onToggleTheme={toggleTheme}
           onCycleFontScale={cycleFontScale}
           onToggleViewMode={toggleViewMode}
+          onToggleLiteMode={toggleLiteMode}
           onCloseToCover={() => setIsCoverClosed(true)}
           renderPage={renderPage}
         />

@@ -4,12 +4,16 @@ import {
   Box,
   CheckCircle2,
   Compass,
+  FileText,
   Flame,
   Layers,
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import { LAST_PAGE, PAGE_COUNT } from '../book/navigation';
+import type { SrsState } from '../book/srs';
+import { toPersianDigits } from '../math/graphAlgorithms';
 import { CompareChallenge } from '../components/CompareChallenge';
 import { ExerciseCard } from '../components/ExerciseCard';
 import { GraphFigureCard, usePopUp3D } from '../components/GraphFigureCard';
@@ -23,12 +27,6 @@ import {
   IsomorphismMatcherPuzzle,
   SpanningTreeBuilderPuzzle,
 } from '../components/TactilePuzzles';
-import { ConnectivityWhitneyLab } from '../components/labs/ConnectivityWhitneyLab';
-import { DegreeCountKirchhoffLab } from '../components/labs/DegreeCountKirchhoffLab';
-import { DeletionContractionLab } from '../components/labs/DeletionContractionLab';
-import { HandshakingLab } from '../components/labs/HandshakingLab';
-import { HavelHakimiLab } from '../components/labs/HavelHakimiLab';
-import { PruferCayleyLab } from '../components/labs/PruferCayleyLab';
 import { COMPARE_CHALLENGES } from '../data/challenges';
 import {
   BOOK_PAGES,
@@ -67,6 +65,35 @@ import {
   WALK_TRAIL_PATH_FIG,
 } from '../data/graphs';
 import { PROOFS } from '../data/proofs';
+
+// Interactive labs are split into their own chunks and loaded when their page is shown
+const HandshakingLab = lazy(() =>
+  import('../components/labs/HandshakingLab').then((m) => ({ default: m.HandshakingLab }))
+);
+const HavelHakimiLab = lazy(() =>
+  import('../components/labs/HavelHakimiLab').then((m) => ({ default: m.HavelHakimiLab }))
+);
+const DeletionContractionLab = lazy(() =>
+  import('../components/labs/DeletionContractionLab').then((m) => ({ default: m.DeletionContractionLab }))
+);
+const PruferCayleyLab = lazy(() =>
+  import('../components/labs/PruferCayleyLab').then((m) => ({ default: m.PruferCayleyLab }))
+);
+const DegreeCountKirchhoffLab = lazy(() =>
+  import('../components/labs/DegreeCountKirchhoffLab').then((m) => ({ default: m.DegreeCountKirchhoffLab }))
+);
+const ConnectivityWhitneyLab = lazy(() =>
+  import('../components/labs/ConnectivityWhitneyLab').then((m) => ({ default: m.ConnectivityWhitneyLab }))
+);
+const ReviewStudio = lazy(() => import('../components/ReviewStudio'));
+
+function LabFallback() {
+  return (
+    <div className="lab-card lab-loading" role="status" aria-live="polite">
+      در حال بارگذاری آزمایشگاه تعاملی…
+    </div>
+  );
+}
 import { buildAdjacencyMatrix, buildIncidenceMatrix } from '../math/graphAlgorithms';
 import type { ExerciseSpec } from '../types/book';
 
@@ -79,6 +106,9 @@ export interface BookPageProps {
   onToggleSolved: (id: string) => void;
   masteredFlashcards: string[];
   onToggleMastered: (id: string) => void;
+  flashcardSrs?: SrsState;
+  onGradeFlashcard?: (id: string, grade: 'again' | 'good') => void;
+  onMarkSolved?: (id: string) => void;
   onResetProgress: () => void;
 }
 
@@ -214,15 +244,21 @@ function ExamCramStudio({
   onJumpToProof,
   masteredFlashcards,
   onToggleMastered,
+  flashcardSrs,
+  onGradeFlashcard,
+  onMarkSolved,
   onResetProgress,
 }: {
   onNavigate: (id: number) => void;
   onJumpToProof: (pageId: number, proofId: string) => void;
   masteredFlashcards: string[];
   onToggleMastered: (id: string) => void;
+  flashcardSrs?: SrsState;
+  onGradeFlashcard?: (id: string, grade: 'again' | 'good') => void;
+  onMarkSolved?: (id: string) => void;
   onResetProgress: () => void;
 }) {
-  const [tab, setTab] = useState<'cheat' | 'map' | 'flash' | 'traps' | 'quiz'>('cheat');
+  const [tab, setTab] = useState<'cheat' | 'map' | 'flash' | 'traps' | 'quiz' | 'review'>('cheat');
   const [cheatFilter, setCheatFilter] = useState<'all' | 'ch1' | 'ch2'>('all');
   const [flippedIds, setFlippedIds] = useState<Record<string, boolean>>({});
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
@@ -255,7 +291,31 @@ function ExamCramStudio({
         <button type="button" className={`tab-btn ${tab === 'quiz' ? 'active' : ''}`} onClick={() => setTab('quiz')}>
           آزمونک ۲۰ نمره‌ای
         </button>
+        {onGradeFlashcard && onMarkSolved && (
+          <button type="button" className={`tab-btn ${tab === 'review' ? 'active' : ''}`} onClick={() => setTab('review')}>
+            مرور امتحانی (زمان‌دار و هوشمند)
+          </button>
+        )}
       </div>
+
+      <div className="print-actions no-print">
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => window.print()}
+          aria-label="چاپ یا ذخیره‌ی PDF از این بخش"
+          title="چاپ / ذخیره به صورت PDF"
+        >
+          <FileText size={15} />
+          چاپ / PDF
+        </button>
+      </div>
+
+      {tab === 'review' && onGradeFlashcard && onMarkSolved && (
+        <Suspense fallback={<LabFallback />}>
+          <ReviewStudio srs={flashcardSrs ?? {}} onGrade={onGradeFlashcard} onMarkSolved={onMarkSolved} />
+        </Suspense>
+      )}
 
       {tab === 'map' && <TheoremDependencyMap onJumpToProof={onJumpToProof} />}
 
@@ -616,10 +676,10 @@ export function BookPageContent(props: BookPageProps) {
                 <p style={{ margin: '0.3rem 0 0', fontSize: '0.86rem' }}>درخت و جنگل، یال و رأس برشی، حذف و انقباض، کد پرفر و کیلی، <MathTex tex="T(n,k)" />، کیرشهف و ویتنی</p>
               </button>
 
-              <button type="button" className="exercise-card" style={{ textAlign: 'right', margin: 0 }} onClick={() => onNavigate(14)}>
-                <div className="badge badge-gold" style={{ marginBottom: '0.4rem' }}>صفحه‌ی ۱۴ · ویژه شب امتحان</div>
+              <button type="button" className="exercise-card" style={{ textAlign: 'right', margin: 0 }} onClick={() => onNavigate(LAST_PAGE)}>
+                <div className="badge badge-gold" style={{ marginBottom: '0.4rem' }}>صفحه‌ی {toPersianDigits(LAST_PAGE)} · ویژه شب امتحان</div>
                 <div className="figure-title">تقلب‌نامه، فلش‌کارت و آزمونک ۲۰</div>
-                <p style={{ margin: '0.3rem 0 0', fontSize: '0.86rem' }}>مرور سریع همه‌ی فرمول‌ها، تله‌های امتحانی و آزمون شبیه‌ساز ({visitedPages.length}/۱۵ صفحه دیده شده)</p>
+                <p style={{ margin: '0.3rem 0 0', fontSize: '0.86rem' }}>مرور سریع همه‌ی فرمول‌ها، تله‌های امتحانی و آزمون شبیه‌ساز ({visitedPages.length}/{toPersianDigits(PAGE_COUNT)} صفحه دیده شده)</p>
               </button>
             </div>
 
@@ -664,7 +724,9 @@ export function BookPageContent(props: BookPageProps) {
             </div>
 
             <GraphFigureCard spec={LEC01_FIG2_DEGREE} />
-            <HandshakingLab />
+            <Suspense fallback={<LabFallback />}>
+              <HandshakingLab />
+            </Suspense>
             <ProofTheater proof={PROOFS.handshaking} />
             <ProofTheater proof={PROOFS.evenOddVertices} />
 
@@ -672,7 +734,9 @@ export function BookPageContent(props: BookPageProps) {
             <p>
               دنباله‌ی غیرنزولی یا غیرصعودی <MathTex tex="d=(d_1,\dots,d_n)" /> را <strong>دنباله‌ی گرافی</strong> می‌نامیم اگر یک گراف ساده وجود داشته باشد که درجات رئوسش دقیقاً همین دنباله باشد. با الگوریتم بازگشتی زیر بدون حدس و خطا می‌توان گرافی بودن را سنجید:
             </p>
-            <HavelHakimiLab />
+            <Suspense fallback={<LabFallback />}>
+              <HavelHakimiLab />
+            </Suspense>
             <ProofTheater proof={PROOFS.havelHakimi} />
           </div>
         );
@@ -881,7 +945,9 @@ export function BookPageContent(props: BookPageProps) {
             </div>
 
             <GraphFigureCard spec={LEC07_FIG3_DEL_CON} />
-            <DeletionContractionLab />
+            <Suspense fallback={<LabFallback />}>
+              <DeletionContractionLab />
+            </Suspense>
             <ProofTheater proof={PROOFS.deletionContraction} />
           </div>
         );
@@ -906,9 +972,13 @@ export function BookPageContent(props: BookPageProps) {
               </ol>
             </div>
 
-            <PruferCayleyLab />
+            <Suspense fallback={<LabFallback />}>
+              <PruferCayleyLab />
+            </Suspense>
             <ProofTheater proof={PROOFS.cayleyPrufer} />
-            <DegreeCountKirchhoffLab />
+            <Suspense fallback={<LabFallback />}>
+              <DegreeCountKirchhoffLab />
+            </Suspense>
             <ProofTheater proof={PROOFS.specifiedDegreeTnk} />
           </div>
         );
@@ -939,7 +1009,9 @@ export function BookPageContent(props: BookPageProps) {
               </ul>
             </div>
 
-            <ConnectivityWhitneyLab />
+            <Suspense fallback={<LabFallback />}>
+              <ConnectivityWhitneyLab />
+            </Suspense>
             <CompareChallenge challenge={COMPARE_CHALLENGES.kappaVsKappaPrime} />
             <ProofTheater proof={PROOFS.whitneyInequality} />
           </div>
@@ -962,7 +1034,7 @@ export function BookPageContent(props: BookPageProps) {
           </div>
         );
 
-      case 14:
+      case LAST_PAGE:
       default:
         return (
           <ExamCramStudio
@@ -970,6 +1042,9 @@ export function BookPageContent(props: BookPageProps) {
             onJumpToProof={onJumpToProof}
             masteredFlashcards={props.masteredFlashcards}
             onToggleMastered={props.onToggleMastered}
+            flashcardSrs={props.flashcardSrs}
+            onGradeFlashcard={props.onGradeFlashcard}
+            onMarkSolved={props.onMarkSolved}
             onResetProgress={props.onResetProgress}
           />
         );
@@ -977,10 +1052,10 @@ export function BookPageContent(props: BookPageProps) {
   };
 
   return (
-    <article className="book-sheet" key={pageId}>
+    <article className={`book-sheet ${pageId === LAST_PAGE ? 'book-sheet-cram' : ''}`} key={pageId} data-page={pageId}>
       <header className="page-header">
         <div className="page-kicker">
-          {pageId === 0 ? <Compass size={14} /> : pageId === 14 ? <Flame size={14} /> : <BookOpen size={14} />}
+          {pageId === 0 ? <Compass size={14} /> : pageId === LAST_PAGE ? <Flame size={14} /> : <BookOpen size={14} />}
           <span>{meta.sectionCode}</span>
         </div>
         <h1 className="page-title">
@@ -989,9 +1064,9 @@ export function BookPageContent(props: BookPageProps) {
         <p className="page-lead">
           {pageId === 0
             ? 'کتاب تعاملی سه‌بعدی Pop-Up · آمادگی کامل میان‌ترم (فصل ۱ و ۲ دانشگاه فردوسی)'
-            : pageId === 14
+            : pageId === LAST_PAGE
             ? 'همه‌ی ابزارهای جمع‌بندی سریع برای کسب نمره‌ی ۲۰ میان‌ترم'
-            : `صفحه‌ی ${pageId} از ۱۴ · هر شکل را برای دیدن مدل ۳بعدی Pop-Up لمس کنید`}
+            : `صفحه‌ی ${pageId} از ${toPersianDigits(LAST_PAGE)} · هر شکل را برای دیدن مدل ۳بعدی Pop-Up لمس کنید`}
         </p>
       </header>
       {renderBody()}

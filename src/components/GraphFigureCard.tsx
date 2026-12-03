@@ -1,7 +1,13 @@
 import { Box, Eye } from 'lucide-react';
-import { createContext, useContext } from 'react';
-import type { GraphEdge, GraphSpec, SemanticColorGroup } from '../types/graph';
+import { createContext, useContext, useMemo } from 'react';
+import type { GraphSpec, SemanticColorGroup } from '../types/graph';
+import {
+  computeFigureGeometry2D,
+  computeVertexLabels2D,
+  type EdgeGeometry2D,
+} from '../math/figureGeometry2d';
 import type { ProofSpec } from '../types/proof';
+import { describeGraphForScreenReader, plainMathText } from '../math/describeGraph';
 import { formatMathLabel } from '../math/formatLabel';
 import { RichMathText } from './RichMathText';
 
@@ -15,6 +21,8 @@ export interface PopUp3DContextValue {
     title: string
   ) => void;
   openProofTheater3D: (proof: ProofSpec, initialStep?: number) => void;
+  /** Lite / 2D mode: 3D disabled, viewers fall back to the 2D SVG figures */
+  liteMode?: boolean;
 }
 
 export const PopUp3DContext = createContext<PopUp3DContextValue | null>(null);
@@ -42,6 +50,152 @@ export function svgColorVar(group?: SemanticColorGroup | 'dashed'): string {
   }
 }
 
+interface GraphSvgProps {
+  spec: GraphSpec;
+  stepIndex?: number;
+  compact?: boolean;
+}
+
+/** Pure 2D SVG rendering of a figure (also used by the lite / 2D mode viewer). */
+export function GraphSvg({ spec, stepIndex, compact = false }: GraphSvgProps) {
+  const activeStepIdx = stepIndex ?? spec.defaultStep ?? 0;
+  const step = spec.steps?.[activeStepIdx];
+
+  const hiddenNodes = new Set(step?.hiddenNodes ?? []);
+  const hiddenEdges = new Set(step?.hiddenEdges ?? []);
+  const activeNodes = new Set(step?.activeNodes ?? []);
+  const activeEdges = new Set(step?.activeEdges ?? []);
+
+  const { geometry, vertexLabels } = useMemo(() => {
+    const vl = computeVertexLabels2D(spec.nodes, spec.edges, hiddenNodes, hiddenEdges);
+    return {
+      vertexLabels: vl,
+      geometry: computeFigureGeometry2D(spec.nodes, spec.edges, hiddenNodes, hiddenEdges, { vertexLabels: vl }),
+    };
+  }, [spec, activeStepIdx]);
+  const edgeById = new Map(spec.edges.map((e) => [e.id, e]));
+
+  const renderEdgePath = (g: EdgeGeometry2D) => {
+    const e = edgeById.get(g.id);
+    if (!e) return null;
+    const isAct = activeEdges.has(e.id);
+    const styleGroup = step?.edgeColors?.[e.id] ?? e.style;
+    const stroke =
+      styleGroup && styleGroup !== 'dashed'
+        ? svgColorVar(styleGroup)
+        : isAct
+        ? 'var(--lapis)'
+        : 'var(--ink-2)';
+    const strokeWidth = isAct ? 3.5 : 2.1;
+    const dash = styleGroup === 'dashed' ? '5 4' : undefined;
+    const opacity = styleGroup === 'dashed' ? 0.45 : 1;
+
+    return (
+      <g key={e.id} opacity={opacity}>
+        <path
+          d={g.d}
+          fill="none"
+          stroke={stroke}
+          strokeWidth={strokeWidth}
+          strokeDasharray={dash}
+          strokeLinecap="round"
+        />
+        {g.labelText &&
+          (g.isLoop ? (
+            <text
+              x={g.labelX}
+              y={g.labelY}
+              fontSize="11"
+              fontWeight="700"
+              fill={stroke}
+              textAnchor="middle"
+              dominantBaseline="middle"
+            >
+              {g.labelText}
+            </text>
+          ) : (
+            <g>
+              <rect
+                x={g.labelX - g.pillW / 2}
+                y={g.labelY - 9}
+                width={g.pillW}
+                height={18}
+                rx={5}
+                fill="var(--paper-hi)"
+                stroke="var(--line)"
+                strokeWidth={1}
+              />
+              <text
+                x={g.labelX}
+                y={g.labelY + 1}
+                fontSize="10.5"
+                fontWeight="700"
+                fill={stroke}
+                textAnchor="middle"
+                dominantBaseline="middle"
+              >
+                {g.labelText}
+              </text>
+            </g>
+          ))}
+      </g>
+    );
+  };
+
+  return (
+    <svg
+      className="figure-svg"
+      viewBox="0 0 360 220"
+      style={compact ? { maxHeight: '210px' } : undefined}
+      role="img"
+      aria-label={describeGraphForScreenReader(spec, activeStepIdx)}
+    >
+      {geometry.map(renderEdgePath)}
+      {spec.nodes.map((n) => {
+        if (hiddenNodes.has(n.id)) return null;
+        const isAct = activeNodes.has(n.id);
+        const group = step?.nodeColors?.[n.id] ?? n.group ?? 'lapis';
+        const fill = svgColorVar(group);
+        return (
+          <g key={n.id}>
+            {isAct && (
+              <circle
+                cx={n.x2d}
+                cy={n.y2d}
+                r={17}
+                fill="none"
+                stroke={fill}
+                strokeWidth={2}
+                strokeOpacity={0.45}
+              />
+            )}
+            <circle
+              cx={n.x2d}
+              cy={n.y2d}
+              r={isAct ? 12.5 : 10.5}
+              fill={fill}
+              stroke="var(--paper-hi)"
+              strokeWidth={2.4}
+            />
+            <text
+              x={vertexLabels.get(n.id)?.x ?? n.x2d}
+              y={vertexLabels.get(n.id)?.y ?? n.y2d - 20}
+              fontSize="12"
+              fontWeight="700"
+              fill="var(--ink)"
+              textAnchor="middle"
+              dominantBaseline="central"
+              style={{ fontFamily: "'Yekan Bakh', sans-serif" }}
+            >
+              {formatMathLabel(n.label)}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 interface GraphFigureCardProps {
   spec: GraphSpec;
   stepIndex?: number;
@@ -55,130 +209,10 @@ export function GraphFigureCard({
   compact = false,
   caption,
 }: GraphFigureCardProps) {
-  const { openGraph3D } = usePopUp3D();
+  const { openGraph3D, liteMode } = usePopUp3D();
   const activeStepIdx = stepIndex ?? spec.defaultStep ?? 0;
   const step = spec.steps?.[activeStepIdx];
-
-  const hiddenNodes = new Set(step?.hiddenNodes ?? []);
-  const hiddenEdges = new Set(step?.hiddenEdges ?? []);
-  const activeNodes = new Set(step?.activeNodes ?? []);
-  const activeEdges = new Set(step?.activeEdges ?? []);
-
-  const nodeMap = new Map(spec.nodes.map((n) => [n.id, n]));
-
-  const renderEdgePath = (e: GraphEdge) => {
-    if (hiddenEdges.has(e.id)) return null;
-    const u = nodeMap.get(e.u);
-    const v = nodeMap.get(e.v);
-    if (!u || !v) return null;
-
-    const isAct = activeEdges.has(e.id);
-    const styleGroup = step?.edgeColors?.[e.id] ?? e.style;
-    const stroke =
-      styleGroup && styleGroup !== 'dashed'
-        ? svgColorVar(styleGroup)
-        : isAct
-        ? 'var(--lapis)'
-        : 'var(--ink-2)';
-    const strokeWidth = isAct ? 3.5 : 2.1;
-    const dash = styleGroup === 'dashed' ? '5 4' : undefined;
-    const opacity = styleGroup === 'dashed' ? 0.45 : 1;
-
-    if (e.isLoop || e.u === e.v) {
-      const ang = e.loopAngle ?? -Math.PI / 2;
-      const ux = Math.cos(ang);
-      const uy = Math.sin(ang);
-      const px = -uy;
-      const py = ux;
-      const c1x = u.x2d + ux * 46 + px * 26;
-      const c1y = u.y2d + uy * 46 + py * 26;
-      const c2x = u.x2d + ux * 46 - px * 26;
-      const c2y = u.y2d + uy * 46 - py * 26;
-      const d = `M ${u.x2d} ${u.y2d} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${u.x2d} ${u.y2d}`;
-      return (
-        <g key={e.id} opacity={opacity}>
-          <path
-            d={d}
-            fill="none"
-            stroke={stroke}
-            strokeWidth={strokeWidth}
-            strokeDasharray={dash}
-            strokeLinecap="round"
-          />
-          {e.label && (
-            <text
-              x={u.x2d + ux * 43}
-              y={u.y2d + uy * 43}
-              fontSize="11"
-              fontWeight="700"
-              fill={stroke}
-              textAnchor="middle"
-              dominantBaseline="middle"
-            >
-              {formatMathLabel(e.label)}
-            </text>
-          )}
-        </g>
-      );
-    }
-
-    const mx = (u.x2d + v.x2d) / 2;
-    const my = (u.y2d + v.y2d) / 2;
-    const dx = v.x2d - u.x2d;
-    const dy = v.y2d - u.y2d;
-    const len = Math.max(1, Math.hypot(dx, dy));
-    const nx = -dy / len;
-    const ny = dx / len;
-    const offset = (e.curve ?? 0) * Math.max(24, len * 0.28);
-    const cx = mx + nx * offset;
-    const cy = my + ny * offset;
-
-    const d = `M ${u.x2d} ${u.y2d} Q ${cx} ${cy} ${v.x2d} ${v.y2d}`;
-    // Point on quadratic Bezier at t = 0.5
-    const lx = 0.25 * u.x2d + 0.5 * cx + 0.25 * v.x2d;
-    const ly = 0.25 * u.y2d + 0.5 * cy + 0.25 * v.y2d;
-    const rawLabel = e.weight !== undefined ? String(e.weight) : e.label;
-    const labelText = rawLabel ? formatMathLabel(rawLabel) : undefined;
-    const pillW = labelText ? Math.max(22, labelText.length * 7.8 + 10) : 22;
-
-    return (
-      <g key={e.id} opacity={opacity}>
-        <path
-          d={d}
-          fill="none"
-          stroke={stroke}
-          strokeWidth={strokeWidth}
-          strokeDasharray={dash}
-          strokeLinecap="round"
-        />
-        {labelText && (
-          <g>
-            <rect
-              x={lx - pillW / 2}
-              y={ly - 9}
-              width={pillW}
-              height={18}
-              rx={5}
-              fill="var(--paper-hi)"
-              stroke="var(--line)"
-              strokeWidth={1}
-            />
-            <text
-              x={lx}
-              y={ly + 1}
-              fontSize="10.5"
-              fontWeight="700"
-              fill={stroke}
-              textAnchor="middle"
-              dominantBaseline="middle"
-            >
-              {labelText}
-            </text>
-          </g>
-        )}
-      </g>
-    );
-  };
+  const plainTitle = plainMathText(spec.title);
 
   return (
     <figure className="figure-card">
@@ -195,7 +229,7 @@ export function GraphFigureCard({
         </div>
         <span className="badge badge-lapis">
           <Eye size={13} />
-          لمس برای ۳بعدی
+          {liteMode ? 'لمس برای نمای مرحله‌ای' : 'لمس برای ۳بعدی'}
         </span>
       </div>
 
@@ -203,7 +237,7 @@ export function GraphFigureCard({
         className="figure-svg-wrap"
         role="button"
         tabIndex={0}
-        aria-label={`بازکردن نمای سه‌بعدی برای ${spec.title}`}
+        aria-label={liteMode ? `بازکردن نمای مرحله‌ای برای ${plainTitle}` : `بازکردن نمای سه‌بعدی برای ${plainTitle}`}
         onClick={() => openGraph3D(spec, activeStepIdx)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -212,53 +246,7 @@ export function GraphFigureCard({
           }
         }}
       >
-        <svg
-          className="figure-svg"
-          viewBox="0 0 360 220"
-          style={compact ? { maxHeight: '210px' } : undefined}
-        >
-          {spec.edges.map(renderEdgePath)}
-          {spec.nodes.map((n) => {
-            if (hiddenNodes.has(n.id)) return null;
-            const isAct = activeNodes.has(n.id);
-            const group = step?.nodeColors?.[n.id] ?? n.group ?? 'lapis';
-            const fill = svgColorVar(group);
-            return (
-              <g key={n.id}>
-                {isAct && (
-                  <circle
-                    cx={n.x2d}
-                    cy={n.y2d}
-                    r={17}
-                    fill="none"
-                    stroke={fill}
-                    strokeWidth={2}
-                    strokeOpacity={0.45}
-                  />
-                )}
-                <circle
-                  cx={n.x2d}
-                  cy={n.y2d}
-                  r={isAct ? 12.5 : 10.5}
-                  fill={fill}
-                  stroke="var(--paper-hi)"
-                  strokeWidth={2.4}
-                />
-                <text
-                  x={n.x2d}
-                  y={n.y2d - 16}
-                  fontSize="12"
-                  fontWeight="700"
-                  fill="var(--ink)"
-                  textAnchor="middle"
-                  style={{ fontFamily: "'Yekan Bakh', sans-serif" }}
-                >
-                  {formatMathLabel(n.label)}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
+        <GraphSvg spec={spec} stepIndex={activeStepIdx} compact={compact} />
       </div>
 
       <div className="figure-actions">
@@ -271,7 +259,7 @@ export function GraphFigureCard({
           onClick={() => openGraph3D(spec, activeStepIdx)}
         >
           <Box size={16} />
-          نمایش سه‌بعدی Pop-Up
+          {liteMode ? 'نمایش مرحله‌ای (۲بعدی)' : 'نمایش سه‌بعدی Pop-Up'}
         </button>
       </div>
     </figure>

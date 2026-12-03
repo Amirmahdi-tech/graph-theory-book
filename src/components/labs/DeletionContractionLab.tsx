@@ -4,6 +4,7 @@ import {
   contractEdge,
   countSpanningTreesRecursive,
   deleteEdge,
+  spanningTreeRecursionTooLarge,
 } from '../../math/graphAlgorithms';
 import type { GraphEdge, GraphNode, GraphSpec } from '../../types/graph';
 import { usePopUp3D } from '../GraphFigureCard';
@@ -59,6 +60,7 @@ const PRESETS: Preset[] = [
 
 function MiniSvg({ nodes, edges, highlightId }: { nodes: GraphNode[]; edges: GraphEdge[]; highlightId?: string }) {
   const pairSeen = new Map<string, number>();
+  const loopSeen = new Map<string, number>();
   return (
     <svg viewBox="0 0 360 210" className="figure-svg" style={{ maxHeight: '165px' }}>
       {edges.map((e) => {
@@ -66,10 +68,15 @@ function MiniSvg({ nodes, edges, highlightId }: { nodes: GraphNode[]; edges: Gra
         const v = nodes.find((n) => n.id === e.v);
         if (!u || !v) return null;
         if (u.id === v.id) {
+          // Several loops on one vertex (e.g. after contracting parallel edges) are nested, not stacked
+          const li = loopSeen.get(u.id) ?? 0;
+          loopSeen.set(u.id, li + 1);
+          const spread = 22 + li * 7;
+          const reach = 42 + li * 14;
           return (
             <path
               key={e.id}
-              d={`M ${u.x2d} ${u.y2d} C ${u.x2d - 22} ${u.y2d - 42}, ${u.x2d + 22} ${u.y2d - 42}, ${u.x2d} ${u.y2d}`}
+              d={`M ${u.x2d} ${u.y2d} C ${u.x2d - spread} ${u.y2d - reach}, ${u.x2d + spread} ${u.y2d - reach}, ${u.x2d} ${u.y2d}`}
               fill="none"
               stroke="var(--clay)"
               strokeWidth={2.2}
@@ -79,7 +86,10 @@ function MiniSvg({ nodes, edges, highlightId }: { nodes: GraphNode[]; edges: Gra
         const key = u.id < v.id ? `${u.id}|${v.id}` : `${v.id}|${u.id}`;
         const idx = pairSeen.get(key) ?? 0;
         pairSeen.set(key, idx + 1);
-        const curve = idx === 0 ? 0 : idx % 2 === 1 ? 0.45 : -0.45;
+        // 0, +0.45, -0.45, +0.9, -0.9 … so a 4th/5th parallel edge never hides behind the 2nd/3rd
+        // Sign is relative to the canonical (sorted) direction so reversed parallels don't coincide.
+        const orient = u.id < v.id ? 1 : -1;
+        const curve = idx === 0 ? 0 : orient * (idx % 2 === 1 ? 1 : -1) * 0.45 * Math.ceil(idx / 2);
         const mx = (u.x2d + v.x2d) / 2;
         const my = (u.y2d + v.y2d) / 2;
         const dx = v.x2d - u.x2d;
@@ -232,7 +242,14 @@ export function DeletionContractionLab() {
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.75rem' }}>
-        <MathTex tex={`\\tau(G) = \\tau(G - e) + \\tau(G \\cdot e) = ${split.tauDel} + ${split.tauCon} = ${split.tauG}`} />
+        <span aria-live="polite">
+          <MathTex tex={`\\tau(G) = \\tau(G - e) + \\tau(G \\cdot e) = ${split.tauDel} + ${split.tauCon} = ${split.tauG}`} />
+        </span>
+        {spanningTreeRecursionTooLarge(preset.nodes, preset.edges) && (
+          <p className="badge badge-clay" role="status">
+            گراف برای تجزیه‌ی بازگشتی کامل بزرگ است؛ برای جلوگیری از هنگ‌کردن، مقدار τ با قضیه‌ی ماتریس-درخت کیرشهف محاسبه شد.
+          </p>
+        )}
         <div style={{ display: 'flex', gap: '0.4rem' }}>
           <button type="button" className="btn-secondary" onClick={() => setChosenEdgeId(preset.defaultEdgeId)}>
             <RotateCcw size={15} />

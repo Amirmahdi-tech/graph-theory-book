@@ -1,6 +1,7 @@
 import { Box, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { computeDegrees } from '../../math/graphAlgorithms';
+import { computeVertexLabels2D, vertexLabelAt } from '../../math/figureGeometry2d';
 import type { GraphEdge, GraphNode, GraphSpec } from '../../types/graph';
 import { usePopUp3D } from '../GraphFigureCard';
 import { MathTex } from '../MathTex';
@@ -12,6 +13,8 @@ const INITIAL_NODES: GraphNode[] = [
   { id: 'x', label: 'x', x2d: 85, y2d: 175, x3d: -1.6, y3d: -0.5, z3d: 1.0 },
   { id: 'z', label: 'z', x2d: 265, y2d: 175, x3d: 1.6, y3d: -0.5, z3d: 1.0 },
 ];
+
+const LOOP_FAN = [-Math.PI / 2, -Math.PI / 2 - 0.95, -Math.PI / 2 + 0.95, Math.PI / 2, Math.PI, 0];
 
 const INITIAL_EDGES: GraphEdge[] = [
   { id: 'e1', u: 'u', v: 'v', label: 'e1' },
@@ -27,6 +30,7 @@ export function HandshakingLab() {
   const [edges, setEdges] = useState<GraphEdge[]>(INITIAL_EDGES);
   const [selectedStart, setSelectedStart] = useState<string | null>(null);
   const [counter, setCounter] = useState(7);
+  const vl = useMemo(() => computeVertexLabels2D(INITIAL_NODES, edges), [INITIAL_NODES, edges]);
 
   const degrees = useMemo(() => computeDegrees(INITIAL_NODES, edges), [edges]);
   const sumDeg = Object.values(degrees).reduce((a, b) => a + b, 0);
@@ -38,11 +42,20 @@ export function HandshakingLab() {
       return;
     }
     const newId = `e${counter}`;
+    const isLoop = selectedStart === id;
     const samePairCount = edges.filter(
       (e) => (e.u === selectedStart && e.v === id) || (e.u === id && e.v === selectedStart)
     ).length;
+    // Parallel edges alternate sides and grow (0, +, −, ++, −−…), measured in the
+    // canonical direction so u→v and v→u copies never land on top of each other.
+    const orient = selectedStart < id ? 1 : -1;
     const curve =
-      selectedStart === id ? 0 : samePairCount === 0 ? 0 : samePairCount % 2 === 1 ? 0.45 : -0.45;
+      isLoop || samePairCount === 0
+        ? 0
+        : orient * (samePairCount % 2 === 1 ? 1 : -1) * 0.45 * Math.ceil(samePairCount / 2);
+    // Several loops on one vertex fan out instead of being drawn on top of each other
+    const loopCount = isLoop ? edges.filter((e) => e.u === id && e.v === id).length : 0;
+    const loopAngle = isLoop ? LOOP_FAN[loopCount % LOOP_FAN.length] : undefined;
     setEdges((prev) => [
       ...prev,
       {
@@ -50,8 +63,9 @@ export function HandshakingLab() {
         u: selectedStart,
         v: id,
         label: newId,
-        isLoop: selectedStart === id,
+        isLoop,
         curve,
+        ...(loopAngle !== undefined ? { loopAngle } : {}),
       },
     ]);
     setCounter((c) => c + 1);
@@ -109,10 +123,17 @@ export function HandshakingLab() {
             const u = INITIAL_NODES.find((n) => n.id === e.u)!;
             const v = INITIAL_NODES.find((n) => n.id === e.v)!;
             if (e.isLoop || e.u === e.v) {
+              const ang = e.loopAngle ?? -Math.PI / 2;
+              const ux = Math.cos(ang);
+              const uy = Math.sin(ang);
+              const c1x = u.x2d + ux * 44 - uy * 24;
+              const c1y = u.y2d + uy * 44 + ux * 24;
+              const c2x = u.x2d + ux * 44 + uy * 24;
+              const c2y = u.y2d + uy * 44 - ux * 24;
               return (
                 <path
                   key={e.id}
-                  d={`M ${u.x2d} ${u.y2d} C ${u.x2d - 24} ${u.y2d - 44}, ${u.x2d + 24} ${u.y2d - 44}, ${u.x2d} ${u.y2d}`}
+                  d={`M ${u.x2d} ${u.y2d} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${u.x2d} ${u.y2d}`}
                   fill="none"
                   stroke="var(--clay)"
                   strokeWidth={2.4}
@@ -124,8 +145,8 @@ export function HandshakingLab() {
             const dx = v.x2d - u.x2d;
             const dy = v.y2d - u.y2d;
             const len = Math.max(1, Math.hypot(dx, dy));
-            const cx = mx + (-dy / len) * (e.curve ?? 0) * 35;
-            const cy = my + (dx / len) * (e.curve ?? 0) * 35;
+            const cx = mx + (-dy / len) * (e.curve ?? 0) * Math.max(24, len * 0.28);
+            const cy = my + (dx / len) * (e.curve ?? 0) * Math.max(24, len * 0.28);
             return (
               <path
                 key={e.id}
@@ -141,7 +162,21 @@ export function HandshakingLab() {
             const isOdd = d % 2 === 1;
             const isSel = selectedStart === n.id;
             return (
-              <g key={n.id} style={{ cursor: 'pointer' }} onClick={() => handleNodeClick(n.id)}>
+              <g
+                key={n.id}
+                style={{ cursor: 'pointer' }}
+                role="button"
+                tabIndex={0}
+                aria-pressed={isSel}
+                aria-label={`رأس ${n.label} با درجه‌ی ${d}${isSel ? ' (انتخاب‌شده؛ رأس دوم را بزنید)' : ''}`}
+                onClick={() => handleNodeClick(n.id)}
+                onKeyDown={(ev) => {
+                  if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault();
+                    handleNodeClick(n.id);
+                  }
+                }}
+              >
                 {isSel && <circle cx={n.x2d} cy={n.y2d} r={19} fill="none" stroke="var(--clay)" strokeWidth={2.5} />}
                 <circle
                   cx={n.x2d}
@@ -154,7 +189,7 @@ export function HandshakingLab() {
                 <text x={n.x2d} y={n.y2d + 1} fontSize="11.5" fontWeight="700" fill="#fff" textAnchor="middle" dominantBaseline="middle">
                   {d}
                 </text>
-                <text x={n.x2d} y={n.y2d - 19} fontSize="11.5" fontWeight="700" fill="var(--ink)" textAnchor="middle">
+                <text x={vertexLabelAt(vl, n).x} y={vertexLabelAt(vl, n).y} dominantBaseline="central" fontSize="11.5" fontWeight="700" fill="var(--ink)" textAnchor="middle">
                   {n.label}
                 </text>
               </g>
@@ -164,7 +199,7 @@ export function HandshakingLab() {
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem', marginTop: '0.65rem' }}>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }} aria-live="polite">
           <MathTex tex={`\\sum \\deg(v) = ${sumDeg} = 2\\times ${edges.length}`} />
           <span className="badge badge-gold">
             <Plus size={12} />
