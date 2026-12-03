@@ -8,6 +8,7 @@ import {
   isSpanningTree,
 } from '../math/graphAlgorithms';
 import type { GraphSpec } from '../types/graph';
+import { computeFigureGeometry2D } from '../math/figureGeometry2d';
 import { usePopUp3D } from './GraphFigureCard';
 import { MathTex } from './MathTex';
 
@@ -315,6 +316,7 @@ export function CutHunterPuzzle({ spec }: { spec: GraphSpec }) {
 
   const trueCutEdges = useMemo(() => findCutEdges(spec.nodes, spec.edges), [spec]);
   const trueCutVertices = useMemo(() => findCutVertices(spec.nodes, spec.edges), [spec]);
+  const cutGeometry = useMemo(() => computeFigureGeometry2D(spec.nodes, spec.edges), [spec]);
 
   const toggleEdge = (id: string) => {
     if (targetType !== 'edge') return;
@@ -379,9 +381,8 @@ export function CutHunterPuzzle({ spec }: { spec: GraphSpec }) {
 
       <div className="figure-svg-wrap" style={{ cursor: 'default' }}>
         <svg viewBox="0 0 360 220" className="figure-svg">
-          {spec.edges.map((e) => {
-            const u = spec.nodes.find((n) => n.id === e.u)!;
-            const v = spec.nodes.find((n) => n.id === e.v)!;
+          {cutGeometry.map((g) => {
+            const e = spec.edges.find((x) => x.id === g.id)!;
             const picked = pickedEdges.includes(e.id);
             const isCorrect = trueCutEdges.includes(e.id);
             const stroke = picked
@@ -394,27 +395,29 @@ export function CutHunterPuzzle({ spec }: { spec: GraphSpec }) {
                 key={e.id}
                 style={{ cursor: targetType === 'edge' ? 'pointer' : 'default' }}
                 onClick={() => toggleEdge(e.id)}
+                role={targetType === 'edge' ? 'button' : undefined}
+                aria-label={targetType === 'edge' ? `یال ${e.label ?? `${e.u}${e.v}`}` : undefined}
               >
-                <line x1={u.x2d} y1={u.y2d} x2={v.x2d} y2={v.y2d} stroke="transparent" strokeWidth={16} />
-                <line
-                  x1={u.x2d}
-                  y1={u.y2d}
-                  x2={v.x2d}
-                  y2={v.y2d}
+                <path d={g.d} fill="none" stroke="transparent" strokeWidth={16} />
+                <path
+                  d={g.d}
+                  fill="none"
                   stroke={stroke}
                   strokeWidth={picked ? 4 : 2.4}
                   strokeDasharray={picked ? '6 4' : undefined}
                 />
-                {e.label && (
+                {g.labelText && (
                   <text
-                    x={(u.x2d + v.x2d) / 2}
-                    y={(u.y2d + v.y2d) / 2 - 7}
+                    x={g.labelX}
+                    y={g.labelY}
                     fontSize="10.5"
                     fontWeight="700"
                     fill={stroke}
                     textAnchor="middle"
+                    dominantBaseline="middle"
+                    style={{ paintOrder: 'stroke', stroke: 'var(--paper-hi)', strokeWidth: 3 }}
                   >
-                    {e.label}
+                    {g.labelText}
                   </text>
                 )}
               </g>

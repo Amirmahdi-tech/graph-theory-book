@@ -1,6 +1,7 @@
 import { Box, Eye } from 'lucide-react';
-import { createContext, useContext } from 'react';
-import type { GraphEdge, GraphSpec, SemanticColorGroup } from '../types/graph';
+import { createContext, useContext, useMemo } from 'react';
+import type { GraphSpec, SemanticColorGroup } from '../types/graph';
+import { computeFigureGeometry2D, type EdgeGeometry2D } from '../math/figureGeometry2d';
 import type { ProofSpec } from '../types/proof';
 import { formatMathLabel } from '../math/formatLabel';
 import { RichMathText } from './RichMathText';
@@ -64,14 +65,15 @@ export function GraphFigureCard({
   const activeNodes = new Set(step?.activeNodes ?? []);
   const activeEdges = new Set(step?.activeEdges ?? []);
 
-  const nodeMap = new Map(spec.nodes.map((n) => [n.id, n]));
+  const geometry = useMemo(
+    () => computeFigureGeometry2D(spec.nodes, spec.edges, hiddenNodes, hiddenEdges),
+    [spec, activeStepIdx]
+  );
+  const edgeById = new Map(spec.edges.map((e) => [e.id, e]));
 
-  const renderEdgePath = (e: GraphEdge) => {
-    if (hiddenEdges.has(e.id)) return null;
-    const u = nodeMap.get(e.u);
-    const v = nodeMap.get(e.v);
-    if (!u || !v) return null;
-
+  const renderEdgePath = (g: EdgeGeometry2D) => {
+    const e = edgeById.get(g.id);
+    if (!e) return null;
     const isAct = activeEdges.has(e.id);
     const styleGroup = step?.edgeColors?.[e.id] ?? e.style;
     const stroke =
@@ -84,98 +86,54 @@ export function GraphFigureCard({
     const dash = styleGroup === 'dashed' ? '5 4' : undefined;
     const opacity = styleGroup === 'dashed' ? 0.45 : 1;
 
-    if (e.isLoop || e.u === e.v) {
-      const ang = e.loopAngle ?? -Math.PI / 2;
-      const ux = Math.cos(ang);
-      const uy = Math.sin(ang);
-      const px = -uy;
-      const py = ux;
-      const c1x = u.x2d + ux * 46 + px * 26;
-      const c1y = u.y2d + uy * 46 + py * 26;
-      const c2x = u.x2d + ux * 46 - px * 26;
-      const c2y = u.y2d + uy * 46 - py * 26;
-      const d = `M ${u.x2d} ${u.y2d} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${u.x2d} ${u.y2d}`;
-      return (
-        <g key={e.id} opacity={opacity}>
-          <path
-            d={d}
-            fill="none"
-            stroke={stroke}
-            strokeWidth={strokeWidth}
-            strokeDasharray={dash}
-            strokeLinecap="round"
-          />
-          {e.label && (
-            <text
-              x={u.x2d + ux * 43}
-              y={u.y2d + uy * 43}
-              fontSize="11"
-              fontWeight="700"
-              fill={stroke}
-              textAnchor="middle"
-              dominantBaseline="middle"
-            >
-              {formatMathLabel(e.label)}
-            </text>
-          )}
-        </g>
-      );
-    }
-
-    const mx = (u.x2d + v.x2d) / 2;
-    const my = (u.y2d + v.y2d) / 2;
-    const dx = v.x2d - u.x2d;
-    const dy = v.y2d - u.y2d;
-    const len = Math.max(1, Math.hypot(dx, dy));
-    const nx = -dy / len;
-    const ny = dx / len;
-    const offset = (e.curve ?? 0) * Math.max(24, len * 0.28);
-    const cx = mx + nx * offset;
-    const cy = my + ny * offset;
-
-    const d = `M ${u.x2d} ${u.y2d} Q ${cx} ${cy} ${v.x2d} ${v.y2d}`;
-    // Point on quadratic Bezier at t = 0.5
-    const lx = 0.25 * u.x2d + 0.5 * cx + 0.25 * v.x2d;
-    const ly = 0.25 * u.y2d + 0.5 * cy + 0.25 * v.y2d;
-    const rawLabel = e.weight !== undefined ? String(e.weight) : e.label;
-    const labelText = rawLabel ? formatMathLabel(rawLabel) : undefined;
-    const pillW = labelText ? Math.max(22, labelText.length * 7.8 + 10) : 22;
-
     return (
       <g key={e.id} opacity={opacity}>
         <path
-          d={d}
+          d={g.d}
           fill="none"
           stroke={stroke}
           strokeWidth={strokeWidth}
           strokeDasharray={dash}
           strokeLinecap="round"
         />
-        {labelText && (
-          <g>
-            <rect
-              x={lx - pillW / 2}
-              y={ly - 9}
-              width={pillW}
-              height={18}
-              rx={5}
-              fill="var(--paper-hi)"
-              stroke="var(--line)"
-              strokeWidth={1}
-            />
+        {g.labelText &&
+          (g.isLoop ? (
             <text
-              x={lx}
-              y={ly + 1}
-              fontSize="10.5"
+              x={g.labelX}
+              y={g.labelY}
+              fontSize="11"
               fontWeight="700"
               fill={stroke}
               textAnchor="middle"
               dominantBaseline="middle"
             >
-              {labelText}
+              {g.labelText}
             </text>
-          </g>
-        )}
+          ) : (
+            <g>
+              <rect
+                x={g.labelX - g.pillW / 2}
+                y={g.labelY - 9}
+                width={g.pillW}
+                height={18}
+                rx={5}
+                fill="var(--paper-hi)"
+                stroke="var(--line)"
+                strokeWidth={1}
+              />
+              <text
+                x={g.labelX}
+                y={g.labelY + 1}
+                fontSize="10.5"
+                fontWeight="700"
+                fill={stroke}
+                textAnchor="middle"
+                dominantBaseline="middle"
+              >
+                {g.labelText}
+              </text>
+            </g>
+          ))}
       </g>
     );
   };
@@ -217,7 +175,7 @@ export function GraphFigureCard({
           viewBox="0 0 360 220"
           style={compact ? { maxHeight: '210px' } : undefined}
         >
-          {spec.edges.map(renderEdgePath)}
+          {geometry.map(renderEdgePath)}
           {spec.nodes.map((n) => {
             if (hiddenNodes.has(n.id)) return null;
             const isAct = activeNodes.has(n.id);
