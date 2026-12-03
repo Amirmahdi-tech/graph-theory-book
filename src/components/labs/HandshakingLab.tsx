@@ -177,6 +177,7 @@ export function HandshakingLab() {
                   }
                 }}
               >
+                <circle className="svg-hit" cx={n.x2d} cy={n.y2d} r={24} fill="transparent" />
                 {isSel && <circle cx={n.x2d} cy={n.y2d} r={19} fill="none" stroke="var(--clay)" strokeWidth={2.5} />}
                 <circle
                   cx={n.x2d}

@@ -1,7 +1,6 @@
 import {
   BookOpen,
   Box,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   FileText,
@@ -9,13 +8,13 @@ import {
   Layers,
   Lightbulb,
   Puzzle,
-  RotateCcw,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { ProofSpec } from '../types/proof';
 import { usePopUp3D } from './GraphFigureCard';
 import { MathTex } from './MathTex';
-import { RichMathText, truncateMathSafe } from './RichMathText';
+import { ProofBlocks } from './ProofBlocks';
+import { RichMathText } from './RichMathText';
 
 interface ProofTheaterProps {
   proof: ProofSpec;
@@ -29,21 +28,8 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
   const [showAllSteps, setShowAllSteps] = useState(false);
   const [openWhyIds, setOpenWhyIds] = useState<Record<string, boolean>>({});
 
-  // Ordering puzzle state
-  const [orderedIndices, setOrderedIndices] = useState<number[]>([]);
-  const [orderWrongIdx, setOrderWrongIdx] = useState<number | null>(null);
-
   // Key-step recall quiz state
   const [pivotAnswers, setPivotAnswers] = useState<Record<string, number>>({});
-
-  const shuffledOrder = useMemo(() => {
-    if (proof.orderPuzzleIndices && proof.orderPuzzleIndices.length === proof.steps.length) {
-      return proof.orderPuzzleIndices;
-    }
-    const indices = proof.steps.map((_, i) => i);
-    if (indices.length <= 2) return [...indices].reverse();
-    return [...indices.slice(1), indices[0]].reverse();
-  }, [proof]);
 
   const goInlineStep = (nextIdx: number) => {
     setStepDir(nextIdx >= activeStep ? 'next' : 'prev');
@@ -52,16 +38,6 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
 
   const toggleWhy = (id: string) => {
     setOpenWhyIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  const handleOrderPick = (stepIdx: number) => {
-    const expectedNext = orderedIndices.length;
-    if (stepIdx === expectedNext) {
-      setOrderedIndices((prev) => [...prev, stepIdx]);
-      setOrderWrongIdx(null);
-    } else {
-      setOrderWrongIdx(stepIdx);
-    }
   };
 
   const pivotSteps = proof.steps.filter((s) => s.keyPivotQuestion);
@@ -227,7 +203,7 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
                     key={s.id}
                     type="button"
                     className={`icon-btn ${i === activeStep ? 'active' : ''}`}
-                    style={{ minWidth: '34px', minHeight: '34px', padding: '0 0.45rem', fontSize: '0.78rem' }}
+                    style={{ minWidth: '40px', minHeight: '40px', padding: '0 0.45rem', fontSize: '0.82rem' }}
                     aria-label={`گام ${i + 1}`}
                     onClick={() => {
                       setShowAllSteps(false);
@@ -278,61 +254,8 @@ export function ProofTheater({ proof }: ProofTheaterProps) {
       {tab === 'practice' && (
         <div>
           <div className="callout callout-note" style={{ marginTop: 0 }}>
-            <div className="callout-title">بخش ۱ · پازل ترتیب گام‌های برهان</div>
-            <p style={{ margin: '0 0 0.6rem', fontSize: '0.88rem' }}>
-              گام‌های برهم‌ریخته‌ی زیر را به ترتیب منطقی اثبات انتخاب کنید تا برهان ساخته شود:
-            </p>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-              {shuffledOrder.map((stepIdx) => {
-                const s = proof.steps[stepIdx];
-                const pickedPos = orderedIndices.indexOf(stepIdx);
-                const isPicked = pickedPos !== -1;
-                const isWrong = orderWrongIdx === stepIdx;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    disabled={isPicked}
-                    className={`option-btn ${isPicked ? 'correct' : isWrong ? 'wrong' : ''}`}
-                    onClick={() => handleOrderPick(stepIdx)}
-                  >
-                    <span>
-                      {isPicked ? `✓ گام ${pickedPos + 1}: ` : ''}
-                      <strong>
-                        <RichMathText text={s.title} />
-                      </strong>{' '}
-                      — <RichMathText text={truncateMathSafe(s.text, 95)} />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.6rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-              {orderedIndices.length === proof.steps.length ? (
-                <span className="badge badge-teal">
-                  <CheckCircle2 size={14} />
-                  عالی! کل ساختار برهان را دقیق و به ترتیب چیدید.
-                </span>
-              ) : (
-                <span style={{ fontSize: '0.83rem', color: 'var(--ink-3)' }}>
-                  پیشرفت چیدمان: {orderedIndices.length} از {proof.steps.length} گام
-                </span>
-              )}
-              <button
-                type="button"
-                className="btn-secondary"
-                style={{ minHeight: '38px' }}
-                onClick={() => {
-                  setOrderedIndices([]);
-                  setOrderWrongIdx(null);
-                }}
-              >
-                <RotateCcw size={14} />
-                چیدمان مجدد
-              </button>
-            </div>
+            <div className="callout-title">بخش ۱ · پازل ترتیب گام‌های برهان (بلوک‌های اثبات)</div>
+            <ProofBlocks proof={proof} />
           </div>
 
           {pivotSteps.length > 0 && (

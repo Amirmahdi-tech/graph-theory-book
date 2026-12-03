@@ -178,7 +178,7 @@ export function ConnectivityWhitneyLab() {
                   setRemovedEdges((p) => (p.includes(e.id) ? p.filter((x) => x !== e.id) : [...p, e.id]));
                 }}
               >
-                <line x1={u.x2d} y1={u.y2d} x2={v.x2d} y2={v.y2d} stroke="transparent" strokeWidth={16} />
+                <line x1={u.x2d} y1={u.y2d} x2={v.x2d} y2={v.y2d} stroke="transparent" strokeWidth={24} />
                 <line
                   x1={u.x2d}
                   y1={u.y2d}
@@ -206,6 +206,7 @@ export function ConnectivityWhitneyLab() {
                   setRemovedVertices((p) => (p.includes(n.id) ? p.filter((x) => x !== n.id) : [...p, n.id]));
                 }}
               >
+                <circle className="svg-hit" cx={n.x2d} cy={n.y2d} r={24} fill="transparent" />
                 <circle
                   cx={n.x2d}
                   cy={n.y2d}

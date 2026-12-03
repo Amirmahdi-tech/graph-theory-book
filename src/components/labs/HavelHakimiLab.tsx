@@ -7,6 +7,7 @@ import {
 import type { GraphSpec } from '../../types/graph';
 import { usePopUp3D } from '../GraphFigureCard';
 import { MathTex } from '../MathTex';
+import { HavelHakimiSelfRun, SelfRunToggle } from './SelfRunPanels';
 
 const HH_PRESETS = [
   { id: 'ex126', label: 'مثال ۱-۲-۶ کتاب: (5,3,3,3,2,2,1,1)', seq: '5,3,3,3,2,2,1,1' },
@@ -17,6 +18,7 @@ const HH_PRESETS = [
 export function HavelHakimiLab() {
   const { openGraph3D } = usePopUp3D();
   const [seqText, setSeqText] = useState('5,3,3,3,2,2,1,1');
+  const [selfRun, setSelfRun] = useState(false);
 
   const parsed = useMemo(() => {
     const raw = seqText
@@ -89,7 +91,7 @@ export function HavelHakimiLab() {
             width: '230px',
           }}
         />
-        {parsed.validInput && (
+        {parsed.validInput && !selfRun && (
           <span className={`badge ${parsed.trace.graphic ? 'badge-teal' : 'badge-clay'}`}>
             {parsed.trace.graphic ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
             {parsed.trace.graphic ? 'گرافی است ✓' : 'گرافی نیست ✗'}
@@ -97,8 +99,12 @@ export function HavelHakimiLab() {
         )}
       </div>
 
+      <SelfRunToggle selfRun={selfRun} onChange={setSelfRun} />
+
       {!parsed.validInput ? (
         <div className="callout callout-warn">{parsed.error}</div>
+      ) : selfRun ? (
+        <HavelHakimiSelfRun start={parsed.nums} />
       ) : (
         <div>
           {parsed.trace.steps.length > 0 && (

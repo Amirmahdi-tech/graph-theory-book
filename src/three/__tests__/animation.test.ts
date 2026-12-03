@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { portraitAwareFov } from '../Graph3DEngine';
 import { buildPopUpTimeline, edgeUnfoldAt, nodeRiseAt, springOut } from '../animation';
 
 describe('storybook pop-up timeline', () => {
@@ -33,5 +34,13 @@ describe('storybook pop-up timeline', () => {
     expect(nodeRiseAt(tl.duration, tl.nodeStart.c)).toBe(1);
     expect(edgeUnfoldAt(tl.edgeStart.bc - 0.01, tl.edgeStart.bc)).toBe(0);
     expect(edgeUnfoldAt(tl.duration, tl.edgeStart.bc)).toBeCloseTo(1, 5);
+  });
+});
+
+describe('portraitAwareFov', () => {
+  test('keeps 42° on landscape and widens on portrait phones', () => {
+    expect(portraitAwareFov(1.6)).toBe(42);
+    expect(portraitAwareFov(0.5)).toBeGreaterThan(60);
+    expect(portraitAwareFov(0.2)).toBe(78);
   });
 });

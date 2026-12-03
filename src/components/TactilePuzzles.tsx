@@ -102,6 +102,8 @@ export function IsomorphismMatcherPuzzle({
               const fill = isMapped ? pairColors[idx % pairColors.length] : isSel ? 'var(--gold)' : 'var(--lapis)';
               return (
                 <g key={n.id} style={{ cursor: 'pointer' }} onClick={() => setSelectedG(n.id)}>
+                  <circle className="svg-hit" cx={n.x2d} cy={n.y2d} r={24} fill="transparent" />
+
                   {isSel && <circle cx={n.x2d} cy={n.y2d} r={19} fill="none" stroke="var(--gold)" strokeWidth={3} />}
                   <circle cx={n.x2d} cy={n.y2d} r={13} fill={fill} stroke="var(--paper-hi)" strokeWidth={2.5} />
                   <text x={vertexLabelAt(vlG, n).x} y={vertexLabelAt(vlG, n).y} dominantBaseline="central" fontSize="13" fontWeight="700" fill="var(--ink)" textAnchor="middle">
@@ -130,6 +132,8 @@ export function IsomorphismMatcherPuzzle({
               const fill = gIdx >= 0 ? pairColors[gIdx % pairColors.length] : 'var(--ink-3)';
               return (
                 <g key={n.id} style={{ cursor: 'pointer' }} onClick={() => pickH(n.id)}>
+                  <circle className="svg-hit" cx={n.x2d} cy={n.y2d} r={24} fill="transparent" />
+
                   <circle cx={n.x2d} cy={n.y2d} r={13} fill={fill} stroke="var(--paper-hi)" strokeWidth={2.5} />
                   <text x={vertexLabelAt(vlH, n).x} y={vertexLabelAt(vlH, n).y} dominantBaseline="central" fontSize="13" fontWeight="700" fill="var(--ink)" textAnchor="middle">
                     {n.label}
@@ -266,6 +270,8 @@ export function BipartiteColoringPuzzle({
             const fill = c === 0 ? 'var(--lapis)' : c === 1 ? 'var(--gold)' : 'var(--paper-lo)';
             return (
               <g key={n.id} style={{ cursor: 'pointer' }} onClick={() => cycleColor(n.id)}>
+                  <circle className="svg-hit" cx={n.x2d} cy={n.y2d} r={24} fill="transparent" />
+
                 <circle cx={n.x2d} cy={n.y2d} r={13} fill={fill} stroke="var(--ink)" strokeWidth={2} />
                 <text x={vertexLabelAt(vlBip, n).x} y={vertexLabelAt(vlBip, n).y} dominantBaseline="central" fontSize="12" fontWeight="700" fill="var(--ink)" textAnchor="middle">
                   {n.label}

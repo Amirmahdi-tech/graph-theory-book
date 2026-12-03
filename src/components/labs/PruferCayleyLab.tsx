@@ -5,11 +5,14 @@ import type { GraphSpec } from '../../types/graph';
 import { usePopUp3D } from '../GraphFigureCard';
 import { MathTex } from '../MathTex';
 import { RichMathText } from '../RichMathText';
+import { PruferDecodeSelfRun, PruferEncodeSelfRun, SelfRunToggle } from './SelfRunPanels';
 
 export function PruferCayleyLab() {
   const { openGraph3D } = usePopUp3D();
   const [seqInput, setSeqInput] = useState('1,1,8,8,1,2');
   const [stepIdx, setStepIdx] = useState(0);
+  const [selfRun, setSelfRun] = useState(false);
+  const [selfDir, setSelfDir] = useState<'decode' | 'encode'>('decode');
 
   const parsed = useMemo(() => {
     const tokens = seqInput
@@ -138,9 +141,27 @@ export function PruferCayleyLab() {
         )}
       </div>
 
+      <SelfRunToggle selfRun={selfRun} onChange={setSelfRun} />
+
       {!parsed.valid ? (
         <div className="callout callout-warn" role="alert">
           <RichMathText text={parsed.error} />
+        </div>
+      ) : selfRun ? (
+        <div>
+          <div className="selfrun-toggle" role="radiogroup" aria-label="جهت">
+            <button type="button" role="radio" aria-checked={selfDir === 'decode'} className={`btn-secondary ${selfDir === 'decode' ? 'active' : ''}`} onClick={() => setSelfDir('decode')}>
+              دنباله ← درخت
+            </button>
+            <button type="button" role="radio" aria-checked={selfDir === 'encode'} className={`btn-secondary ${selfDir === 'encode' ? 'active' : ''}`} onClick={() => setSelfDir('encode')}>
+              درخت ← دنباله
+            </button>
+          </div>
+          {selfDir === 'decode' ? (
+            <PruferDecodeSelfRun code={parsed.code} />
+          ) : (
+            <PruferEncodeSelfRun n={parsed.n} edges={parsed.decoded.edges} code={parsed.code} />
+          )}
         </div>
       ) : (
         layoutTree && (

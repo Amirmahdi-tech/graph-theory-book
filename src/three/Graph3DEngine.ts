@@ -1625,6 +1625,9 @@ export class Graph3DEngine {
     const w = Math.max(200, parent.clientWidth);
     const h = Math.max(180, parent.clientHeight);
     this.camera.aspect = w / h;
+    // Portrait phones: keep the horizontal field of view of a landscape stage, so the whole
+    // graph fits instead of being cropped at the sides (vertical FOV widens instead).
+    this.camera.fov = portraitAwareFov(w / h);
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
     this.labelsDirty = true;
@@ -1681,4 +1684,14 @@ export class Graph3DEngine {
 
 function colorDistance(a: THREE.Color, b: THREE.Color): number {
   return Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
+}
+
+const BASE_VFOV_DEG = 42;
+const REF_ASPECT = 1.35;
+/** Vertical FOV that keeps the horizontal FOV of a REF_ASPECT stage on narrower screens. */
+export function portraitAwareFov(aspect: number): number {
+  if (!(aspect > 0) || aspect >= REF_ASPECT) return BASE_VFOV_DEG;
+  const half = (BASE_VFOV_DEG * Math.PI) / 360;
+  const vfov = (2 * Math.atan((Math.tan(half) * REF_ASPECT) / aspect) * 180) / Math.PI;
+  return Math.min(78, vfov);
 }

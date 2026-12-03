@@ -53,6 +53,33 @@ export function BookShell({
   );
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const flipTimerRef = useRef<number | null>(null);
+  // Mobile: hide the bottom page bar while scrolling down (more room to read), show it on scroll up
+  const [navHidden, setNavHidden] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    let lastY = window.scrollY;
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        const y = window.scrollY;
+        const dy = y - lastY;
+        const nearBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 80;
+        if (!mq.matches || y < 120 || nearBottom) setNavHidden(false);
+        else if (dy > 14) setNavHidden(true);
+        else if (dy < -10) setNavHidden(false);
+        if (Math.abs(dy) > 10) lastY = y;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, []);
+  useEffect(() => setNavHidden(false), [state.currentPage]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -362,7 +389,7 @@ export function BookShell({
           className={`book-viewport ${isBookMode ? 'book-viewport-physical' : ''}`}
           onTouchStart={(e) => {
             const t = e.target as HTMLElement | null;
-            if (t?.closest('canvas, svg, input, button')) {
+            if (t?.closest('canvas, svg, input, select, textarea, button, .math-block, .tab-strip, .pb-zone, .selfrun-card, [data-noswipe]') || window.getSelection()?.toString()) {
               swipeStartRef.current = null;
               return;
             }
@@ -468,7 +495,12 @@ export function BookShell({
           )}
         </main>
 
-        <footer className="page-nav-bar">
+        <footer className={`page-nav-bar ${navHidden ? 'nav-hidden' : ''}`}>
+          <div
+            className="page-nav-progress"
+            aria-hidden="true"
+            style={{ width: `${Math.round((Math.min(state.currentPage, LAST_PAGE) / LAST_PAGE) * 100)}%` }}
+          />
           <button
             type="button"
             className="nav-turn-btn"

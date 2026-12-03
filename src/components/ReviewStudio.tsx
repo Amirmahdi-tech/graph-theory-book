@@ -1,4 +1,7 @@
-import { Brain, CheckCircle2, Clock, Play, RotateCcw, Shuffle, XCircle } from 'lucide-react';
+import { Brain, CheckCircle2, Clock, Play, Puzzle, RotateCcw, Shuffle, XCircle } from 'lucide-react';
+import { loadProofBlocksRecord } from '../book/proofBlocks';
+import { PROOFS } from '../data/proofs';
+import { ProofBlocks } from './ProofBlocks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildReviewQueue, isMastered, MASTERED_BOX, type SrsState } from '../book/srs';
 import { FLASHCARDS } from '../data/cramData';
@@ -319,8 +322,52 @@ interface ReviewStudioProps {
 }
 
 /** «مرور امتحانی»: timed random exam + spaced-repetition flashcards. */
+/* ------------------------------------------------------------------ */
+/* Proof gym: Proof Blocks over every proof of the book                */
+/* ------------------------------------------------------------------ */
+const PROOF_LIST = Object.values(PROOFS);
+
+function ProofGym() {
+  const [idx, setIdx] = useState(0);
+  const [rec, setRec] = useState(() => loadProofBlocksRecord());
+  const proof = PROOF_LIST[idx];
+  const solvedProofs = PROOF_LIST.filter((p) => Object.keys(rec).some((k) => k.startsWith(`${p.id}:`) && rec[k].solved)).length;
+  return (
+    <div className="proof-gym" onClick={() => setRec(loadProofBlocksRecord())}>
+      <div className="proof-gym-head">
+        <label className="proof-gym-label">
+          برهان:
+          <select value={idx} onChange={(e) => setIdx(Number(e.target.value))} className="proof-gym-select">
+            {PROOF_LIST.map((p, i) => (
+              <option key={p.id} value={i}>
+                {Object.keys(rec).some((k) => k.startsWith(`${p.id}:`) && rec[k].solved) ? '✓ ' : ''}
+                {p.title.replace(/\$[^$]*\$/g, (m) => m.slice(1, -1))}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="button" className="btn-secondary" onClick={() => setIdx(Math.floor(Math.random() * PROOF_LIST.length))}>
+          <Shuffle size={15} />
+          برهان تصادفی
+        </button>
+        <span className="pb-stats">
+          {fa(solvedProofs)} از {fa(PROOF_LIST.length)} برهان حداقل یک بار چیده شده
+        </span>
+      </div>
+      <div className="callout callout-thm" style={{ margin: '0.4rem 0 0.7rem' }}>
+        <div className="callout-title">
+          <RichMathText text={proof.title} />
+        </div>
+        <RichMathText text={proof.statementText} />
+        {proof.statementTex && <MathTex tex={proof.statementTex} block />}
+      </div>
+      <ProofBlocks key={proof.id} proof={proof} />
+    </div>
+  );
+}
+
 export function ReviewStudio({ srs, onGrade, onMarkSolved }: ReviewStudioProps) {
-  const [mode, setMode] = useState<'srs' | 'exam'>('srs');
+  const [mode, setMode] = useState<'srs' | 'exam' | 'proofs'>('srs');
   return (
     <div className="review-studio">
       <div className="tab-strip" role="tablist" aria-label="نوع مرور">
@@ -344,8 +391,20 @@ export function ReviewStudio({ srs, onGrade, onMarkSolved }: ReviewStudioProps) 
           <Clock size={15} />
           آزمون زمان‌دار تصادفی
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'proofs'}
+          className={`tab-btn ${mode === 'proofs' ? 'active' : ''}`}
+          onClick={() => setMode('proofs')}
+        >
+          <Puzzle size={15} />
+          باشگاه چیدن اثبات
+        </button>
       </div>
-      {mode === 'srs' ? <SrsReview srs={srs} onGrade={onGrade} /> : <TimedExam onMarkSolved={onMarkSolved} />}
+      {mode === 'srs' && <SrsReview srs={srs} onGrade={onGrade} />}
+      {mode === 'exam' && <TimedExam onMarkSolved={onMarkSolved} />}
+      {mode === 'proofs' && <ProofGym />}
     </div>
   );
 }
