@@ -4,8 +4,10 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Box,
   FileText,
   Flame,
+  Layers,
   Menu,
   Moon,
   RotateCcw,
@@ -13,7 +15,9 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { LAST_PAGE, PAGE_COUNT, spreadPartner, spreadRightPage } from '../book/navigation';
 import { BOOK_PAGES } from '../data/cramData';
+import { toPersianDigits } from '../math/graphAlgorithms';
 import type { BookPersistedState } from '../hooks/useBookState';
 import { RichMathText } from './RichMathText';
 
@@ -24,6 +28,7 @@ interface BookShellProps {
   onToggleTheme: () => void;
   onCycleFontScale: () => void;
   onToggleViewMode: () => void;
+  onToggleLiteMode?: () => void;
   onCloseToCover: () => void;
   renderPage: (pageId: number) => ReactNode;
 }
@@ -35,9 +40,11 @@ export function BookShell({
   onToggleTheme,
   onCycleFontScale,
   onToggleViewMode,
+  onToggleLiteMode,
   onCloseToCover,
   renderPage,
 }: BookShellProps) {
+  const fa = toPersianDigits;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [flipDir, setFlipDir] = useState<'next' | 'prev' | null>(null);
   const [flipKey, setFlipKey] = useState(0);
@@ -64,8 +71,8 @@ export function BookShell({
   const isBookMode = state.viewMode === 'book';
   const isSpreadDesktop = isBookMode && isWideDesktop;
 
-  const rightPageId = Math.floor(state.currentPage / 2) * 2;
-  const leftPageId = rightPageId + 1 <= 14 ? rightPageId + 1 : null;
+  const rightPageId = spreadRightPage(state.currentPage);
+  const leftPageId = spreadPartner(rightPageId) ?? null;
 
   const currentMeta = BOOK_PAGES[state.currentPage] ?? BOOK_PAGES[0];
   const progressPct = Math.round((state.visitedPages.length / BOOK_PAGES.length) * 100);
@@ -94,11 +101,10 @@ export function BookShell({
 
   const handleTurnNext = () => {
     if (isSpreadDesktop) {
-      if (rightPageId >= 14) return;
-      const targetRight = Math.min(14, rightPageId + 2);
-      const partner = targetRight + 1 <= 14 ? targetRight + 1 : undefined;
-      navigateWithFlip(targetRight, partner);
-    } else if (state.currentPage < 14) {
+      if (rightPageId + 2 > LAST_PAGE) return;
+      const targetRight = rightPageId + 2;
+      navigateWithFlip(targetRight, spreadPartner(targetRight));
+    } else if (state.currentPage < LAST_PAGE) {
       navigateWithFlip(state.currentPage + 1);
     }
   };
@@ -135,6 +141,7 @@ export function BookShell({
     <div className={`app-shell ${isBookMode ? 'mode-book' : 'mode-study'}`}>
       <div
         className={`toc-backdrop ${drawerOpen ? 'open' : ''}`}
+        aria-hidden="true"
         onClick={() => setDrawerOpen(false)}
       />
 
@@ -159,7 +166,7 @@ export function BookShell({
           <div className="toc-progress-wrap">
             <div className="toc-progress-meta">
               <span>پیشرفت مطالعه</span>
-              <span>{progressPct}% ({state.visitedPages.length}/۱۵)</span>
+              <span>{progressPct}% ({state.visitedPages.length}/{fa(PAGE_COUNT)})</span>
             </div>
             <div className="progress-track">
               <div className="progress-fill" style={{ width: `${progressPct}%` }} />
@@ -182,14 +189,9 @@ export function BookShell({
                     key={p.id}
                     type="button"
                     className={`toc-item ${isActive ? 'active' : ''}`}
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => {
-                      const pairPartner = isSpreadDesktop
-                        ? p.id % 2 === 0
-                          ? p.id + 1 <= 14
-                            ? p.id + 1
-                            : undefined
-                          : p.id - 1
-                        : undefined;
+                      const pairPartner = isSpreadDesktop ? spreadPartner(p.id) : undefined;
                       navigateWithFlip(p.id, pairPartner);
                       setDrawerOpen(false);
                     }}
@@ -229,9 +231,20 @@ export function BookShell({
             <Bookmark size={16} fill={isBookmarked ? 'currentColor' : 'none'} />
             <span>{isBookmarked ? 'حذف نشانک' : 'نشانک'}</span>
           </button>
-          <button type="button" className="icon-btn" onClick={onCycleFontScale}>
+          <button type="button" className="icon-btn" onClick={onCycleFontScale} aria-label="تغییر اندازه‌ی فونت">
             <span>اندازه فونت (Aa)</span>
           </button>
+          {onToggleLiteMode && (
+            <button
+              type="button"
+              className={`icon-btn ${state.liteMode ? 'active' : ''}`}
+              aria-pressed={state.liteMode}
+              onClick={onToggleLiteMode}
+            >
+              {state.liteMode ? <Layers size={16} /> : <Box size={16} />}
+              <span>{state.liteMode ? 'حالت سبک ۲بعدی (روشن)' : 'حالت سبک ۲بعدی'}</span>
+            </button>
+          )}
           <button
             type="button"
             className="icon-btn"
@@ -253,6 +266,7 @@ export function BookShell({
               type="button"
               className={`icon-btn ${isBookMode ? '' : 'mobile-menu-btn'}`}
               aria-label="بازکردن فهرست صفحات"
+              aria-expanded={drawerOpen}
               onClick={() => setDrawerOpen((o) => !o)}
             >
               <Menu size={18} />
@@ -263,7 +277,7 @@ export function BookShell({
                 leftPageId !== null ? (
                   <>صفحات {rightPageId} و {leftPageId} · <RichMathText text={BOOK_PAGES[rightPageId].shortTitle} /></>
                 ) : (
-                  <>صفحه ۱۴ · <RichMathText text={BOOK_PAGES[14].shortTitle} /></>
+                  <>صفحه {fa(LAST_PAGE)} · <RichMathText text={BOOK_PAGES[LAST_PAGE].shortTitle} /></>
                 )
               ) : (
                 <RichMathText text={currentMeta.shortTitle} />
@@ -310,19 +324,34 @@ export function BookShell({
             >
               Aa
             </button>
+            {onToggleLiteMode && (
+              <button
+                type="button"
+                className={`icon-btn hide-sm-toolbar ${state.liteMode ? 'active' : ''}`}
+                aria-pressed={state.liteMode}
+                aria-label={state.liteMode ? 'روشن کردن نمای سه‌بعدی' : 'حالت سبک (بدون سه‌بعدی) برای دستگاه‌های ضعیف'}
+                title={state.liteMode ? 'حالت سبک ۲بعدی فعال است؛ برای فعال‌کردن ۳بعدی بزنید' : 'حالت سبک ۲بعدی برای دستگاه‌های ضعیف'}
+                onClick={onToggleLiteMode}
+              >
+                {state.liteMode ? <Layers size={17} /> : <Box size={17} />}
+                <span className="hide-xs">{state.liteMode ? '۲بعدی' : '۳بعدی'}</span>
+              </button>
+            )}
             <button
               type="button"
               className="icon-btn"
               aria-label="تغییر حالت روز و شب"
+              title="تغییر حالت روز و شب"
               onClick={onToggleTheme}
             >
               {state.theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
             </button>
             <button
               type="button"
-              className={`icon-btn ${state.currentPage === 14 ? 'active' : ''}`}
+              className={`icon-btn ${state.currentPage === LAST_PAGE ? 'active' : ''}`}
               aria-label="مرور شب امتحان"
-              onClick={() => navigateWithFlip(14)}
+              title="مرور شب امتحان"
+              onClick={() => navigateWithFlip(LAST_PAGE)}
             >
               <Flame size={17} />
             </button>
@@ -390,7 +419,7 @@ export function BookShell({
                         <div className="callout callout-tip" style={{ marginTop: '1.2rem' }}>
                           <div className="callout-title">کارنامه‌ی مطالعه‌ی شما</div>
                           <p style={{ margin: '0.3rem 0' }}>
-                            پیشرفت کل: <strong>{progressPct}%</strong> ({state.visitedPages.length} از ۱۵ صفحه دیده شده)
+                            پیشرفت کل: <strong>{progressPct}%</strong> ({state.visitedPages.length} از {fa(PAGE_COUNT)} صفحه دیده شده)
                           </p>
                           <p style={{ margin: '0.3rem 0' }}>
                             تمرین‌های حل‌شده: <strong>{state.solvedExercises.length}</strong> · فلش‌کارت‌های مسلط:{' '}
@@ -453,15 +482,15 @@ export function BookShell({
           <span className="page-counter">
             {isSpreadDesktop
               ? leftPageId !== null
-                ? `صفحات ${rightPageId} و ${leftPageId} از ۱۴`
-                : 'صفحه ۱۴ از ۱۴ (پایان)'
-              : `صفحه ${state.currentPage} از ۱۴`}
+                ? `صفحات ${rightPageId} و ${leftPageId} از ${fa(LAST_PAGE)}`
+                : `صفحه ${fa(LAST_PAGE)} از ${fa(LAST_PAGE)} (پایان)`
+              : `صفحه ${state.currentPage} از ${fa(LAST_PAGE)}`}
           </span>
 
           <button
             type="button"
             className="nav-turn-btn primary"
-            disabled={isSpreadDesktop ? rightPageId >= 14 : state.currentPage >= 14}
+            disabled={isSpreadDesktop ? rightPageId + 2 > LAST_PAGE : state.currentPage >= LAST_PAGE}
             onClick={handleTurnNext}
           >
             <span>{isSpreadDesktop ? 'ورق بعد' : <><span className="hide-xs">صفحه‌ی </span>بعد</>}</span>
