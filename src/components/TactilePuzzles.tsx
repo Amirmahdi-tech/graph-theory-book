@@ -8,7 +8,7 @@ import {
   isSpanningTree,
 } from '../math/graphAlgorithms';
 import type { GraphSpec } from '../types/graph';
-import { computeFigureGeometry2D } from '../math/figureGeometry2d';
+import { computeFigureGeometry2D, computeVertexLabels2D, vertexLabelAt } from '../math/figureGeometry2d';
 import { usePopUp3D } from './GraphFigureCard';
 import { MathTex } from './MathTex';
 
@@ -25,6 +25,8 @@ export function IsomorphismMatcherPuzzle({
   const { openCompare3D } = usePopUp3D();
   const [selectedG, setSelectedG] = useState<string | null>(null);
   const [mapping, setMapping] = useState<Record<string, string>>({});
+  const vlG = useMemo(() => computeVertexLabels2D(graphG.nodes, graphG.edges), [graphG]);
+  const vlH = useMemo(() => computeVertexLabels2D(graphH.nodes, graphH.edges), [graphH]);
 
   const matchedCount = Object.keys(mapping).length;
   const allMapped = matchedCount === graphG.nodes.length;
@@ -102,7 +104,7 @@ export function IsomorphismMatcherPuzzle({
                 <g key={n.id} style={{ cursor: 'pointer' }} onClick={() => setSelectedG(n.id)}>
                   {isSel && <circle cx={n.x2d} cy={n.y2d} r={19} fill="none" stroke="var(--gold)" strokeWidth={3} />}
                   <circle cx={n.x2d} cy={n.y2d} r={13} fill={fill} stroke="var(--paper-hi)" strokeWidth={2.5} />
-                  <text x={n.x2d} y={n.y2d - 18} fontSize="13" fontWeight="700" fill="var(--ink)" textAnchor="middle">
+                  <text x={vertexLabelAt(vlG, n).x} y={vertexLabelAt(vlG, n).y} dominantBaseline="central" fontSize="13" fontWeight="700" fill="var(--ink)" textAnchor="middle">
                     {n.label}
                     {isMapped ? ` → ${mapping[n.id]}` : ''}
                   </text>
@@ -129,7 +131,7 @@ export function IsomorphismMatcherPuzzle({
               return (
                 <g key={n.id} style={{ cursor: 'pointer' }} onClick={() => pickH(n.id)}>
                   <circle cx={n.x2d} cy={n.y2d} r={13} fill={fill} stroke="var(--paper-hi)" strokeWidth={2.5} />
-                  <text x={n.x2d} y={n.y2d - 18} fontSize="13" fontWeight="700" fill="var(--ink)" textAnchor="middle">
+                  <text x={vertexLabelAt(vlH, n).x} y={vertexLabelAt(vlH, n).y} dominantBaseline="central" fontSize="13" fontWeight="700" fill="var(--ink)" textAnchor="middle">
                     {n.label}
                   </text>
                 </g>
@@ -185,6 +187,7 @@ export function BipartiteColoringPuzzle({
 
   const spec = mode === 'bip' ? bipartiteGraph : nonBipartiteGraph;
   const result = useMemo(() => checkBipartite(spec.nodes, spec.edges), [spec]);
+  const vlBip = useMemo(() => computeVertexLabels2D(spec.nodes, spec.edges), [spec]);
 
   const conflicts = useMemo(() => {
     return spec.edges.filter(
@@ -264,7 +267,7 @@ export function BipartiteColoringPuzzle({
             return (
               <g key={n.id} style={{ cursor: 'pointer' }} onClick={() => cycleColor(n.id)}>
                 <circle cx={n.x2d} cy={n.y2d} r={13} fill={fill} stroke="var(--ink)" strokeWidth={2} />
-                <text x={n.x2d} y={n.y2d - 18} fontSize="12" fontWeight="700" fill="var(--ink)" textAnchor="middle">
+                <text x={vertexLabelAt(vlBip, n).x} y={vertexLabelAt(vlBip, n).y} dominantBaseline="central" fontSize="12" fontWeight="700" fill="var(--ink)" textAnchor="middle">
                   {n.label}
                 </text>
               </g>
@@ -317,6 +320,7 @@ export function CutHunterPuzzle({ spec }: { spec: GraphSpec }) {
   const trueCutEdges = useMemo(() => findCutEdges(spec.nodes, spec.edges), [spec]);
   const trueCutVertices = useMemo(() => findCutVertices(spec.nodes, spec.edges), [spec]);
   const cutGeometry = useMemo(() => computeFigureGeometry2D(spec.nodes, spec.edges), [spec]);
+  const vlCut = useMemo(() => computeVertexLabels2D(spec.nodes, spec.edges), [spec]);
 
   const toggleEdge = (id: string) => {
     if (targetType !== 'edge') return;
@@ -438,7 +442,7 @@ export function CutHunterPuzzle({ spec }: { spec: GraphSpec }) {
                 onClick={() => toggleVertex(n.id)}
               >
                 <circle cx={n.x2d} cy={n.y2d} r={11.5} fill={fill} stroke="var(--paper-hi)" strokeWidth={2.4} />
-                <text x={n.x2d} y={n.y2d - 16} fontSize="11.5" fontWeight="700" fill="var(--ink)" textAnchor="middle">
+                <text x={vertexLabelAt(vlCut, n).x} y={vertexLabelAt(vlCut, n).y} dominantBaseline="central" fontSize="11.5" fontWeight="700" fill="var(--ink)" textAnchor="middle">
                   {n.label}
                 </text>
               </g>
@@ -485,6 +489,7 @@ export function CutHunterPuzzle({ spec }: { spec: GraphSpec }) {
 export function SpanningTreeBuilderPuzzle({ spec }: { spec: GraphSpec }) {
   const { openGraph3D } = usePopUp3D();
   const [chosen, setChosen] = useState<string[]>([]);
+  const vlSpan = useMemo(() => computeVertexLabels2D(spec.nodes, spec.edges), [spec]);
 
   const check = useMemo(
     () => isSpanningTree(spec.nodes, spec.edges, chosen),
@@ -531,7 +536,7 @@ export function SpanningTreeBuilderPuzzle({ spec }: { spec: GraphSpec }) {
           {spec.nodes.map((n) => (
             <g key={n.id}>
               <circle cx={n.x2d} cy={n.y2d} r={11.5} fill="var(--lapis)" stroke="var(--paper-hi)" strokeWidth={2.4} />
-              <text x={n.x2d} y={n.y2d - 16} fontSize="11.5" fontWeight="700" fill="var(--ink)" textAnchor="middle">
+              <text x={vertexLabelAt(vlSpan, n).x} y={vertexLabelAt(vlSpan, n).y} dominantBaseline="central" fontSize="11.5" fontWeight="700" fill="var(--ink)" textAnchor="middle">
                 {n.label}
               </text>
             </g>

@@ -4,7 +4,7 @@ import { CH1_EXERCISES, CH2_EXERCISES } from '../../data/exercises';
 import * as GRAPHS from '../../data/graphs';
 import { PROOFS } from '../../data/proofs';
 import type { GraphSpec } from '../../types/graph';
-import { computeFigureGeometry2D } from '../figureGeometry2d';
+import { computeFigureGeometry2D, computeVertexLabels2D } from '../figureGeometry2d';
 import { formatMathLabel } from '../formatLabel';
 import { layoutEdgeLabels } from '../labelLayout';
 
@@ -31,13 +31,14 @@ function collisions(spec: GraphSpec, avoid: boolean): string[] {
   const steps = spec.steps?.length ? spec.steps : [undefined];
   steps.forEach((st, si) => {
     const hiddenN = new Set(st?.hiddenNodes ?? []);
-    const geo = computeFigureGeometry2D(
-      spec.nodes,
-      spec.edges,
-      hiddenN,
-      new Set(st?.hiddenEdges ?? []),
-      { avoidCollisions: avoid }
-    );
+    const hiddenE = new Set(st?.hiddenEdges ?? []);
+    const vls = avoid
+      ? computeVertexLabels2D(spec.nodes, spec.edges, hiddenN, hiddenE)
+      : new Map(spec.nodes.map((n) => [n.id, { x: n.x2d, y: n.y2d - 20 }]));
+    const geo = computeFigureGeometry2D(spec.nodes, spec.edges, hiddenN, hiddenE, {
+      avoidCollisions: avoid,
+      vertexLabels: vls,
+    });
     const labs = geo.filter((g) => g.labelText && !g.isLoop);
     for (let i = 0; i < labs.length; i++) {
       for (let j = i + 1; j < labs.length; j++) {
@@ -55,7 +56,8 @@ function collisions(spec: GraphSpec, avoid: boolean): string[] {
           res.add(`step${si}:${a.id}/vertex ${n.id}`);
         }
         const lw = formatMathLabel(n.label).length * 3.6 + 2;
-        if (Math.abs(a.labelX - n.x2d) < a.pillW / 2 + lw && Math.abs(a.labelY - (n.y2d - 20)) < 16) {
+        const vl = vls.get(n.id) ?? { x: n.x2d, y: n.y2d - 20 };
+        if (Math.abs(a.labelX - vl.x) < a.pillW / 2 + lw && Math.abs(a.labelY - vl.y) < 16) {
           res.add(`step${si}:${a.id}/vertex-label ${n.id}`);
         }
       }
@@ -82,6 +84,15 @@ describe('edge label collision avoidance', () => {
       if (c.length) report[spec.id] = c;
     }
     expect(report).toEqual({});
+  });
+
+  test('vertex labels move into the free gap between incident edges', () => {
+    const spec = GRAPHS.LECTURE01_MULTIGRAPH;
+    const vls = computeVertexLabels2D(spec.nodes, spec.edges);
+    const x = spec.nodes.find((n) => n.id === 'x')!;
+    const lx = vls.get('x')!;
+    // x has edges going up (g), up-right (k) and right (n): its name must not sit straight above
+    expect(lx.y > x.y2d - 15 || Math.abs(lx.x - x.x2d) > 8).toBe(true);
   });
 
   test('generic layout works for 3D points and keeps lone labels centred', () => {

@@ -60,6 +60,83 @@ function outwardNormal(
   return [nx, ny];
 }
 
+export interface VertexLabel2D {
+  x: number;
+  y: number;
+}
+
+// Preferred label directions (radians, SVG y-down): up, up-right, up-left, right, left, down-right, down-left, down
+const VERTEX_LABEL_DIRS = [-90, -45, -135, 0, 180, 45, 135, 90].map((d) => (d * Math.PI) / 180);
+const VERTEX_LABEL_DIST = 19;
+
+function angleGap(a: number, b: number): number {
+  const d = Math.abs(a - b) % (2 * Math.PI);
+  return d > Math.PI ? 2 * Math.PI - d : d;
+}
+
+/**
+ * Places each vertex name in the free angular gap between its incident edges
+ * (default: above the vertex), so an edge never runs through a vertex label.
+ */
+export function computeVertexLabels2D(
+  nodes: readonly GraphNode[],
+  edges: readonly GraphEdge[],
+  hiddenNodes: ReadonlySet<string> = new Set(),
+  hiddenEdges: ReadonlySet<string> = new Set()
+): Map<string, VertexLabel2D> {
+  const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+  const dirs = new Map<string, number[]>();
+  const push = (id: string, ang: number) => {
+    const list = dirs.get(id) ?? [];
+    list.push(ang);
+    dirs.set(id, list);
+  };
+  for (const e of edges) {
+    if (hiddenEdges.has(e.id) || hiddenNodes.has(e.u) || hiddenNodes.has(e.v)) continue;
+    const u = nodeMap.get(e.u);
+    const v = nodeMap.get(e.v);
+    if (!u || !v) continue;
+    if (e.isLoop || e.u === e.v) {
+      push(u.id, e.loopAngle ?? DEFAULT_LOOP_ANGLE);
+      continue;
+    }
+    // tangent direction at each endpoint (towards the Bézier control point)
+    const c = controlPoint(u, v, e);
+    push(u.id, Math.atan2(c[1] - u.y2d, c[0] - u.x2d));
+    push(v.id, Math.atan2(c[1] - v.y2d, c[0] - v.x2d));
+  }
+  const out = new Map<string, VertexLabel2D>();
+  for (const n of nodes) {
+    if (hiddenNodes.has(n.id)) continue;
+    const incident = dirs.get(n.id) ?? [];
+    let best = VERTEX_LABEL_DIRS[0];
+    let bestGap = -1;
+    for (const d of VERTEX_LABEL_DIRS) {
+      const gap = incident.length ? Math.min(...incident.map((a) => angleGap(a, d))) : Math.PI;
+      if (gap >= (40 * Math.PI) / 180) {
+        best = d;
+        bestGap = gap;
+        break;
+      }
+      if (gap > bestGap + 1e-6) {
+        bestGap = gap;
+        best = d;
+      }
+    }
+    const lbl = formatMathLabel(n.label);
+    // long labels ("v0 (=u)") need extra horizontal room when placed sideways
+    const extraX = Math.abs(Math.cos(best)) > 0.5 ? Math.max(0, lbl.length * 3.4 - 6) : 0;
+    let x = n.x2d + Math.cos(best) * (VERTEX_LABEL_DIST + extraX);
+    let y = n.y2d + Math.sin(best) * VERTEX_LABEL_DIST;
+    // keep inside the 360×220 viewBox
+    const hw = lbl.length * 3.6 + 2;
+    x = Math.max(hw + 1, Math.min(360 - hw - 1, x));
+    y = Math.max(8, Math.min(214, y));
+    out.set(n.id, { x, y });
+  }
+  return out;
+}
+
 /**
  * Computes every visible edge path plus a collision-free label position.
  * Labels of crossing edges (e.g. k and l) are slid along their own edges.
@@ -69,22 +146,25 @@ export function computeFigureGeometry2D(
   edges: readonly GraphEdge[],
   hiddenNodes: ReadonlySet<string> = new Set(),
   hiddenEdges: ReadonlySet<string> = new Set(),
-  options: { avoidCollisions?: boolean } = {}
+  options: { avoidCollisions?: boolean; vertexLabels?: Map<string, VertexLabel2D> } = {}
 ): EdgeGeometry2D[] {
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
   const out: EdgeGeometry2D[] = [];
   const obstacles: LabelObstacle[] = [];
   const movable: { input: LabelEdgeInput; geoIndex: number }[] = [];
 
+  const vertexLabels = options.vertexLabels ?? computeVertexLabels2D(nodes, edges, hiddenNodes, hiddenEdges);
   for (const n of nodes) {
     if (hiddenNodes.has(n.id)) continue;
     obstacles.push({ center: [n.x2d, n.y2d], halfSize: [11, 11] });
     const lbl = formatMathLabel(n.label);
-    obstacles.push({ center: [n.x2d, n.y2d - 20], halfSize: [Math.max(5, lbl.length * 3.6 + 2), 7] });
+    const vl = vertexLabels.get(n.id) ?? { x: n.x2d, y: n.y2d - 20 };
+    obstacles.push({ center: [vl.x, vl.y], halfSize: [Math.max(5, lbl.length * 3.6 + 2), 7] });
   }
 
   for (const e of edges) {
-    if (hiddenEdges.has(e.id)) continue;
+    // an edge whose endpoint is hidden in this step would dangle into empty space
+    if (hiddenEdges.has(e.id) || hiddenNodes.has(e.u) || hiddenNodes.has(e.v)) continue;
     const u = nodeMap.get(e.u);
     const v = nodeMap.get(e.v);
     if (!u || !v) continue;
@@ -151,4 +231,12 @@ export function labelBoxesOverlap(
   b: { x: number; y: number; hw: number; hh: number }
 ): boolean {
   return Math.abs(a.x - b.x) < a.hw + b.hw && Math.abs(a.y - b.y) < a.hh + b.hh;
+}
+
+/** Convenience lookup with the classic "above the vertex" fallback. */
+export function vertexLabelAt(
+  labels: ReadonlyMap<string, VertexLabel2D>,
+  n: Pick<GraphNode, 'id' | 'x2d' | 'y2d'>
+): VertexLabel2D {
+  return labels.get(n.id) ?? { x: n.x2d, y: n.y2d - 20 };
 }
